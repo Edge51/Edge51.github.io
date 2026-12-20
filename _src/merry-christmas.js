@@ -1727,7 +1727,7 @@ function boot() {
       color: furColor, roughness: 0.7, metalness: 0.0, envMapIntensity: 0.2,
     });
     const accentMaterial = accent === 'red' ? dogRedMaterial : dogGreenMaterial;
-    const hatMaterial = hat === 'santa' ? dogRedMaterial : dogGreenMaterial;
+    const hatMaterial = accentMaterial;
     const knit = new THREE.MeshStandardMaterial({
       color: accentMaterial.color,
       roughness: 0.78,
@@ -1932,7 +1932,7 @@ function boot() {
     }),
     createLineDog({
       furColor: 0xc9a85f,
-      accent: 'green',
+      accent: 'red',
       hat: 'elf',
       prop: 'gift',
       messages: dogMessagesB,
