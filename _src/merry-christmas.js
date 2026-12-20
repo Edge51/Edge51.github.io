@@ -2799,7 +2799,233 @@ function boot() {
     windowGlow.position.set(7, 5.6, -half + 1.1);
     group.add(windowGlow);
 
-    return { group, ceilingGroup, ceilingHidden: false, windowSnow, windowSnowPositions, windowSnowSpeeds, windowSnowCount, fireFlames, fireLight, lampLight };
+    // A gentle, detailed Santa standing beside the tree.
+    const santaGroup = new THREE.Group();
+    const santaCoatMaterial = new THREE.MeshStandardMaterial({
+      map: velvetPbr.map, normalMap: velvetPbr.normalMap, roughnessMap: velvetPbr.roughnessMap,
+      color: 0xc52930, roughness: 0.86, metalness: 0.0, normalScale: new THREE.Vector2(0.4, 0.4), envMapIntensity: 0.12,
+    });
+    const santaFurMaterial = new THREE.MeshStandardMaterial({
+      map: knitPbr.map, normalMap: knitPbr.normalMap, roughnessMap: knitPbr.roughnessMap,
+      color: 0xf4ecdf, roughness: 0.97, metalness: 0.0, normalScale: new THREE.Vector2(0.5, 0.5), envMapIntensity: 0.08,
+    });
+    const santaBeardMaterial = new THREE.MeshStandardMaterial({
+      color: 0xf7f1e6, roughness: 0.9, metalness: 0.0, normalMap: knitPbr.normalMap,
+      normalScale: new THREE.Vector2(0.28, 0.28), envMapIntensity: 0.08,
+    });
+    const santaSkinMaterial = new THREE.MeshStandardMaterial({ color: 0xedb792, roughness: 0.56, metalness: 0.0, envMapIntensity: 0.24 });
+    const santaNoseMaterial = new THREE.MeshStandardMaterial({ color: 0xdd8b70, roughness: 0.46, metalness: 0.0, envMapIntensity: 0.3 });
+    const santaBlushMaterial = new THREE.MeshStandardMaterial({
+      color: 0xeb8d7b, roughness: 0.72, metalness: 0.0, transparent: true, opacity: 0.52, depthWrite: false,
+    });
+    const santaEyeWhiteMaterial = new THREE.MeshStandardMaterial({ color: 0xfaf6ee, roughness: 0.32, metalness: 0.0 });
+    const santaPupilMaterial = new THREE.MeshStandardMaterial({ color: 0x2a1a12, roughness: 0.18, metalness: 0.0 });
+    const santaDarkMaterial = new THREE.MeshStandardMaterial({ color: 0x171210, roughness: 0.48, metalness: 0.06, envMapIntensity: 0.3 });
+    const santaGoldMaterial = new THREE.MeshStandardMaterial({ color: 0xc99b52, roughness: 0.3, metalness: 0.82, envMapIntensity: 0.9 });
+    const santaGiftMaterial = new THREE.MeshStandardMaterial({ color: 0x2f5a44, roughness: 0.82, metalness: 0.0, envMapIntensity: 0.12 });
+    const santaGiftRibbonMaterial = new THREE.MeshStandardMaterial({ color: 0xd3aa64, roughness: 0.35, metalness: 0.55, envMapIntensity: 0.7 });
+    const santaSackMaterial = new THREE.MeshStandardMaterial({
+      map: herringbonePbr.map, normalMap: herringbonePbr.normalMap, roughnessMap: herringbonePbr.roughnessMap,
+      color: 0x8a3b2e, roughness: 0.96, metalness: 0.0, normalScale: new THREE.Vector2(0.5, 0.5), envMapIntensity: 0.08,
+    });
+    const santaBootMaterial = new THREE.MeshStandardMaterial({ color: 0x171210, roughness: 0.44, metalness: 0.08, envMapIntensity: 0.35 });
+
+    const santaMesh = (geometry, material, x = 0, y = 0, z = 0, parent = santaGroup) => {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    };
+    const santaSphere = (radius, material, x, y, z, sx = 1, sy = 1, sz = 1, parent = santaGroup) => {
+      const mesh = santaMesh(new THREE.SphereGeometry(radius, 24, 18), material, x, y, z, parent);
+      mesh.scale.set(sx, sy, sz);
+      return mesh;
+    };
+
+    // Boots and short legs.
+    for (const side of [-1, 1]) {
+      const leg = santaMesh(new THREE.CapsuleGeometry(0.16, 0.34, 8, 14), santaCoatMaterial, side * 0.27, 0.58, 0);
+      leg.scale.set(1, 1, 0.9);
+      const boot = santaMesh(new RoundedBoxGeometry(0.34, 0.28, 0.56, 4, 0.12), santaBootMaterial, side * 0.27, 0.16, 0.08);
+      boot.rotation.y = side * 0.04;
+      santaMesh(new THREE.TorusGeometry(0.18, 0.055, 10, 24), santaFurMaterial, side * 0.27, 0.35, 0.02).rotation.x = Math.PI / 2;
+    }
+
+    // Stout coat.
+    const coatPoints = [
+      new THREE.Vector2(0.0, 0.42), new THREE.Vector2(0.56, 0.42), new THREE.Vector2(0.69, 0.6),
+      new THREE.Vector2(0.76, 0.9), new THREE.Vector2(0.74, 1.16), new THREE.Vector2(0.68, 1.42),
+      new THREE.Vector2(0.58, 1.64), new THREE.Vector2(0.44, 1.8), new THREE.Vector2(0.0, 1.84),
+    ];
+    const coat = santaMesh(new THREE.LatheGeometry(coatPoints, 44), santaCoatMaterial, 0, 0, 0);
+    coat.scale.z = 0.9;
+    santaMesh(new THREE.TorusGeometry(0.63, 0.09, 12, 36), santaFurMaterial, 0, 0.5, 0).scale.z = 0.9;
+    santaMesh(new THREE.TorusGeometry(0.39, 0.1, 12, 32), santaFurMaterial, 0, 1.84, 0).scale.z = 0.9;
+    const placket = santaMesh(new RoundedBoxGeometry(0.15, 0.7, 0.07, 4, 0.03), santaFurMaterial, 0, 0.95, 0.665);
+    placket.scale.z = 0.9;
+    for (const y of [1.16, 1.38, 1.59]) {
+      santaSphere(0.045, santaGoldMaterial, 0, y, 0.7, 1, 1, 0.55);
+    }
+    const belt = santaMesh(new THREE.CylinderGeometry(0.77, 0.79, 0.15, 40, 1, true), santaDarkMaterial, 0, 1.0, 0);
+    belt.scale.z = 0.9;
+    santaMesh(new RoundedBoxGeometry(0.27, 0.23, 0.09, 4, 0.04), santaGoldMaterial, 0, 1.0, 0.71);
+    santaMesh(new RoundedBoxGeometry(0.17, 0.13, 0.1, 3, 0.03), santaDarkMaterial, 0, 1.0, 0.735);
+
+    // Head, face and kind expression.
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 2.16, 0);
+    santaGroup.add(headGroup);
+    const head = santaMesh(new THREE.SphereGeometry(0.4, 36, 28), santaSkinMaterial, 0, 0, 0, headGroup);
+    head.scale.set(1, 0.96, 0.9);
+    for (const side of [-1, 1]) {
+      santaSphere(0.1, santaSkinMaterial, side * 0.37, 0.02, 0.02, 0.6, 1, 0.8, headGroup);
+      santaSphere(0.13, santaBeardMaterial, side * 0.35, 0.02, 0.06, 1, 1.1, 0.9, headGroup);
+    }
+    // Eyes with catchlights, round brass spectacles and bushy brows.
+    for (const side of [-1, 1]) {
+      santaSphere(0.072, santaEyeWhiteMaterial, side * 0.14, 0.075, 0.33, 1, 1, 0.7, headGroup);
+      santaSphere(0.036, santaPupilMaterial, side * 0.14, 0.072, 0.385, 1, 1, 0.7, headGroup);
+      santaSphere(0.014, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), side * 0.14 + 0.012, 0.092, 0.408, 1, 1, 0.6, headGroup);
+      const brow = santaMesh(new THREE.CapsuleGeometry(0.035, 0.13, 8, 12), santaBeardMaterial, side * 0.14, 0.205, 0.36, headGroup);
+      brow.rotation.z = side * 0.16;
+      brow.rotation.x = -0.1;
+      const ring = santaMesh(new THREE.TorusGeometry(0.105, 0.013, 10, 28), santaGoldMaterial, side * 0.14, 0.075, 0.405, headGroup);
+      ring.castShadow = false;
+      santaMesh(new THREE.CylinderGeometry(0.008, 0.008, 0.085, 6), santaGoldMaterial, side * 0.245, 0.075, 0.39, headGroup).rotation.z = Math.PI / 2;
+      santaMesh(new THREE.CylinderGeometry(0.008, 0.008, 0.26, 6), santaGoldMaterial, side * 0.32, 0.075, 0.25, headGroup).rotation.x = Math.PI / 2;
+      santaSphere(0.11, santaBlushMaterial, side * 0.22, -0.075, 0.31, 1, 0.72, 0.32, headGroup).castShadow = false;
+    }
+    santaMesh(new THREE.CylinderGeometry(0.008, 0.008, 0.1, 6), santaGoldMaterial, 0, 0.075, 0.405, headGroup).rotation.z = Math.PI / 2;
+    santaSphere(0.1, santaNoseMaterial, 0, -0.02, 0.43, 1, 1.05, 1.08, headGroup);
+    // Smile under the moustache.
+    const smile = santaMesh(new THREE.TorusGeometry(0.085, 0.012, 8, 18, Math.PI), santaDarkMaterial, 0, -0.2, 0.405, headGroup);
+    smile.rotation.z = Math.PI;
+    smile.castShadow = false;
+    // Moustache.
+    for (const side of [-1, 1]) {
+      const moustache = santaMesh(new THREE.CapsuleGeometry(0.062, 0.2, 8, 14), santaBeardMaterial, side * 0.12, -0.13, 0.39, headGroup);
+      moustache.rotation.z = side * 0.58;
+      moustache.rotation.x = -0.1;
+      santaSphere(0.065, santaBeardMaterial, side * 0.24, -0.105, 0.38, 1.15, 0.8, 0.8, headGroup);
+    }
+    // Full layered beard.
+    santaSphere(0.42, santaBeardMaterial, 0, -0.42, 0.02, 1.08, 1.35, 0.78, headGroup);
+    const beardLocks = [
+      [0, -0.86, 0.29, 0, 0.11, 0.42], [-0.22, -0.78, 0.26, 0.24, 0.1, 0.36],
+      [0.22, -0.78, 0.26, -0.24, 0.1, 0.36], [-0.38, -0.62, 0.14, 0.42, 0.09, 0.32],
+      [0.38, -0.62, 0.14, -0.42, 0.09, 0.32], [-0.13, -0.92, 0.2, 0.12, 0.085, 0.34],
+      [0.13, -0.92, 0.2, -0.12, 0.085, 0.34],
+    ];
+    for (const [x, y, z, rz, radius, length] of beardLocks) {
+      const lock = santaMesh(new THREE.CapsuleGeometry(radius, length, 8, 14), santaBeardMaterial, x, y, z, headGroup);
+      lock.rotation.z = rz;
+    }
+    // Hat with a soft fur brim and a floppy pom-pom tip.
+    const hatGroup = new THREE.Group();
+    hatGroup.position.set(0, 0.32, 0);
+    hatGroup.rotation.z = -0.07;
+    headGroup.add(hatGroup);
+    santaMesh(new THREE.TorusGeometry(0.37, 0.09, 12, 36), santaFurMaterial, 0, 0.02, 0, hatGroup).scale.z = 0.92;
+    const hatCone = santaMesh(new THREE.ConeGeometry(0.37, 0.78, 36), santaCoatMaterial, 0, 0.43, 0, hatGroup);
+    hatCone.rotation.z = 0.03;
+    const hatTip = santaMesh(new THREE.CapsuleGeometry(0.075, 0.28, 8, 14), santaCoatMaterial, 0.18, 0.83, 0, hatGroup);
+    hatTip.rotation.z = -0.95;
+    santaSphere(0.125, santaFurMaterial, 0.36, 0.94, 0, 1, 1, 1, hatGroup);
+
+    // Arms: one raised in a gentle wave, one holding a small present.
+    const buildArm = (side, rotationZ, holdingGift) => {
+      const arm = new THREE.Group();
+      arm.position.set(side * 0.62, 1.62, 0);
+      arm.rotation.z = rotationZ;
+      santaGroup.add(arm);
+      santaMesh(new THREE.CapsuleGeometry(0.19, 0.32, 8, 16), santaCoatMaterial, 0, -0.2, 0, arm);
+      santaMesh(new THREE.CapsuleGeometry(0.17, 0.28, 8, 16), santaCoatMaterial, 0, -0.53, 0, arm);
+      const cuff = santaMesh(new THREE.TorusGeometry(0.175, 0.055, 10, 24), santaFurMaterial, 0, -0.7, 0, arm);
+      cuff.rotation.x = Math.PI / 2;
+      const mitten = santaSphere(0.17, santaCoatMaterial, 0, -0.86, 0, 1, 0.9, 0.84, arm);
+      santaSphere(0.075, santaCoatMaterial, side * -0.11, -0.84, 0.06, 1, 1, 1, arm);
+      if (holdingGift) {
+        const gift = new THREE.Group();
+        gift.position.set(0, -1.02, 0.12);
+        arm.add(gift);
+        santaMesh(new RoundedBoxGeometry(0.33, 0.26, 0.27, 4, 0.055), santaGiftMaterial, 0, 0, 0, gift);
+        santaMesh(new THREE.BoxGeometry(0.345, 0.055, 0.28), santaGiftRibbonMaterial, 0, 0, 0, gift);
+        santaMesh(new THREE.BoxGeometry(0.055, 0.27, 0.28), santaGiftRibbonMaterial, 0, 0, 0, gift);
+        const bowA = santaMesh(new THREE.TorusGeometry(0.075, 0.025, 8, 16), santaGiftRibbonMaterial, -0.06, 0.15, 0, gift);
+        bowA.rotation.z = 0.5;
+        const bowB = santaMesh(new THREE.TorusGeometry(0.075, 0.025, 8, 16), santaGiftRibbonMaterial, 0.06, 0.15, 0, gift);
+        bowB.rotation.z = -0.5;
+      }
+      return arm;
+    };
+    const waveArm = buildArm(-1, -2.45, false);
+    const giftArm = buildArm(1, 0.35, true);
+
+    // Sack with gifts and a striped candy cane.
+    const sackGroup = new THREE.Group();
+    sackGroup.position.set(-0.98, 0, -0.42);
+    santaGroup.add(sackGroup);
+    const sackPoints = [
+      new THREE.Vector2(0, 0), new THREE.Vector2(0.42, 0), new THREE.Vector2(0.53, 0.18),
+      new THREE.Vector2(0.5, 0.42), new THREE.Vector2(0.4, 0.68), new THREE.Vector2(0.28, 0.88),
+      new THREE.Vector2(0.16, 1.0), new THREE.Vector2(0, 1.02),
+    ];
+    const sack = santaMesh(new THREE.LatheGeometry(sackPoints, 32), santaSackMaterial, 0, 0, 0, sackGroup);
+    sack.scale.z = 0.92;
+    santaMesh(new THREE.TorusGeometry(0.17, 0.035, 8, 20), santaGiftRibbonMaterial, 0, 1.0, 0, sackGroup).rotation.x = Math.PI / 2;
+    santaMesh(new RoundedBoxGeometry(0.26, 0.22, 0.24, 4, 0.05), santaGiftMaterial, 0.04, 1.1, 0.02, sackGroup).rotation.y = 0.35;
+    santaMesh(new RoundedBoxGeometry(0.22, 0.2, 0.2, 4, 0.045), santaGiftMaterial, -0.22, 1.06, 0.08, sackGroup).rotation.y = -0.4;
+    santaMesh(new THREE.BoxGeometry(0.27, 0.045, 0.25), santaGiftRibbonMaterial, 0.04, 1.1, 0.02, sackGroup).rotation.y = 0.35;
+    santaMesh(new THREE.BoxGeometry(0.23, 0.04, 0.21), santaGiftRibbonMaterial, -0.22, 1.06, 0.08, sackGroup).rotation.y = -0.4;
+
+    const candyTexture = makeRoomCanvasTexture(64, 256, (context, widthValue, heightValue) => {
+      context.fillStyle = '#f5eee1';
+      context.fillRect(0, 0, widthValue, heightValue);
+      context.strokeStyle = '#b52b30';
+      context.lineWidth = 24;
+      for (let y = -80; y < heightValue + 80; y += 64) {
+        context.beginPath();
+        context.moveTo(-20, y);
+        context.lineTo(widthValue + 20, y + 70);
+        context.stroke();
+      }
+    });
+    candyTexture.wrapS = THREE.RepeatWrapping;
+    candyTexture.wrapT = THREE.RepeatWrapping;
+    candyTexture.repeat.set(1, 3);
+    const candyCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.55, 0), new THREE.Vector3(0, 0.82, 0),
+      new THREE.Vector3(0.12, 1.0, 0), new THREE.Vector3(0.32, 1.0, 0), new THREE.Vector3(0.42, 0.86, 0),
+    ]);
+    const candy = santaMesh(new THREE.TubeGeometry(candyCurve, 32, 0.042, 8, false), new THREE.MeshStandardMaterial({
+      map: candyTexture, roughness: 0.36, metalness: 0.0, envMapIntensity: 0.35,
+    }), 0.24, 0.86, 0.02, sackGroup);
+    candy.rotation.z = -0.18;
+    candy.scale.setScalar(0.86);
+
+    santaGroup.position.set(-3.0, 0, -3.1);
+    santaGroup.rotation.y = 0.14;
+    santaGroup.scale.setScalar(0.86);
+    group.add(santaGroup);
+    addContactShadow(2.5, 1.8, -3.0, -3.1, 0.55);
+    addContactShadow(1.6, 1.5, -3.85, -3.45, 0.42);
+
+    const santa = {
+      group: santaGroup,
+      head: headGroup,
+      waveArm,
+      waveBase: -2.45,
+    };
+
+    // A soft front fill so Santa's face and beard read clearly in the room.
+    const santaFill = new THREE.PointLight(0xffe9d2, 1.8, 6.5, 2);
+    santaFill.position.set(-3.0, 3.2, -1.2);
+    group.add(santaFill);
+
+
+    return { group, ceilingGroup, ceilingHidden: false, windowSnow, windowSnowPositions, windowSnowSpeeds, windowSnowCount, fireFlames, fireLight, lampLight, santa };
   }
   const room = createRoom();
   room.group.visible = false;
@@ -3549,6 +3775,14 @@ function boot() {
       if (hideCeiling !== room.ceilingHidden) {
         room.ceilingHidden = hideCeiling;
         room.ceilingGroup.visible = !hideCeiling;
+      }
+      if (room.santa) {
+        const santa = room.santa;
+        santa.group.position.y = Math.sin(sceneTime * 0.9) * 0.012 * motionAmp;
+        santa.head.rotation.z = Math.sin(sceneTime * 0.55) * 0.025 * motionAmp;
+        santa.head.rotation.y = Math.sin(sceneTime * 0.36) * 0.035 * motionAmp;
+        santa.waveArm.rotation.z = santa.waveBase + Math.sin(sceneTime * 2.1) * 0.11 * motionAmp;
+        santa.waveArm.rotation.x = Math.sin(sceneTime * 1.35) * 0.035 * motionAmp;
       }
       for (let i = 0; i < room.fireFlames.length; i += 1) {
         const flame = room.fireFlames[i];
