@@ -1061,6 +1061,29 @@ description: "Queue Ice 的圣诞祝福：一棵可以旋转、放大的 3D 圣�
       }
     }
 
+    body.room .scene-vignette {
+      background:
+        linear-gradient(90deg, rgba(8, 5, 3, 0.86) 0%, rgba(8, 5, 3, 0.46) 23%, rgba(8, 5, 3, 0) 50%),
+        linear-gradient(180deg, rgba(8, 5, 3, 0.3) 0%, rgba(8, 5, 3, 0) 28%),
+        linear-gradient(0deg, rgba(8, 5, 3, 0.46) 0%, rgba(8, 5, 3, 0) 30%);
+    }
+
+    .toolbar .chip--room svg {
+      color: var(--gold-bright);
+    }
+
+    @media (max-width: 900px) {
+      .toolbar .chip--room .chip__label {
+        display: none;
+      }
+    }
+
+    @media (min-width: 901px) {
+      .toolbar .chip--room .chip__label {
+        display: inline;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *,
       *::before,
@@ -1126,6 +1149,15 @@ description: "Queue Ice 的圣诞祝福：一棵可以旋转、放大的 3D 圣�
           <path d="m6.1 14.8-3.4.9M6.1 14.8l-.9 3.4M17.9 9.2l3.4-.9M17.9 9.2l.9-3.4"/>
         </svg>
         <span class="chip__label">飘雪</span>
+      </button>
+      <button id="toggle-room" class="chip chip--room" type="button" aria-pressed="false" aria-label="切换暖光房间环境" title="暖光房间">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 11.5 12 4l9 7.5"/>
+          <path d="M5.5 10.7V20h13v-9.3"/>
+          <path d="M9.5 20v-5h5v5"/>
+          <path d="M8 8.8h8"/>
+        </svg>
+        <span class="chip__label">房间</span>
       </button>
       <button id="hide-toolbar" class="chip chip--hide" type="button" aria-controls="toolbar" aria-expanded="true" aria-label="隐藏控制按钮" title="隐藏控制按钮">
         <svg viewBox="0 0 24 24" aria-hidden="true">
