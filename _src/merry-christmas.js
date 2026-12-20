@@ -8,11 +8,12 @@
  *     --bundle --minify --format=iife --target=es2019 \
  *     --outfile=assets/js/merry-christmas.js
  *
- * The outdoor scene is procedural. The optional warm room environment uses
- * CC0 PBR textures from Poly Haven (see merry-christmas/textures/CREDITS.txt)
- * and a CC0 realistic, rigged Santa model from Grab3D
- * (see merry-christmas/models/CREDITS.txt). The room, fire, snow, artwork and
- * lighting are procedural; the procedural Santa remains as a load fallback.
+ * The outdoor scene is procedural except for a CC0 realistic, rigged Santa
+ * model from Grab3D (see merry-christmas/models/CREDITS.txt), which is also
+ * instanced in the optional warm room environment. The room adds CC0 PBR
+ * textures from Poly Haven (see merry-christmas/textures/CREDITS.txt). The
+ * room, fire, snow, artwork and lighting are procedural; the procedural Santa
+ * remains as a load fallback.
  */
 
 import * as THREE from 'three';
@@ -24,6 +25,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
 const TAU = Math.PI * 2;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -3071,6 +3073,7 @@ function boot() {
     santaHit.castShadow = false;
     santaHit.receiveShadow = false;
     santaHit.userData.isSanta = true;
+    santaHit.userData.santaZone = 'room';
     group.add(santaHit);
 
     const santa = {
@@ -3109,8 +3112,10 @@ function boot() {
   scene.add(room.group);
 
   // Load the realistic CC0 Santa only after the page is ready. The procedural
-  // fallback stays available until (or unless) the GLB arrives.
+  // fallback stays available until (or unless) the GLB arrives. A second,
+  // independently posed instance is added to the outdoor snow scene.
   let santaModelRequested = false;
+  let outdoorSanta = null;
   function loadSantaModel() {
     if (santaModelRequested || !room.santa) return;
     santaModelRequested = true;
@@ -3118,55 +3123,64 @@ function boot() {
     loader.load('/merry-christmas/models/santa.glb', (gltf) => {
       const santa = room.santa;
       const model = gltf.scene;
-      model.traverse((object) => {
-        if (object.isMesh) {
-          object.castShadow = true;
-          object.receiveShadow = true;
-          object.frustumCulled = false;
-          if (object.material) {
-            object.material.envMapIntensity = 0.35;
-            object.material.needsUpdate = true;
+      const prepareMaterials = (root) => {
+        root.traverse((object) => {
+          if (object.isMesh) {
+            object.castShadow = true;
+            object.receiveShadow = true;
+            object.frustumCulled = false;
+            if (object.material) {
+              object.material.envMapIntensity = 0.35;
+              object.material.needsUpdate = true;
+            }
           }
+        });
+      };
+      prepareMaterials(model);
+      const outdoorModel = cloneSkeleton(model);
+      prepareMaterials(outdoorModel);
+
+      const poseModel = (root) => {
+        const rest = {};
+        const bones = {};
+        root.traverse((object) => {
+          if (object.isBone) {
+            bones[object.name] = object;
+            rest[object.name] = object.quaternion.clone();
+          }
+        });
+        const base = {};
+        const walk = gltf.animations.find((clip) => clip.name === 'walk') || gltf.animations[0];
+        if (walk) {
+          const mixer = new THREE.AnimationMixer(root);
+          const action = mixer.clipAction(walk);
+          action.play();
+          mixer.setTime(0);
+          for (const name of ['LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase']) {
+            if (bones[name] && rest[name]) bones[name].quaternion.copy(rest[name]);
+          }
+          root.updateMatrixWorld(true);
+          for (const name of Object.keys(bones)) base[name] = bones[name].quaternion.clone();
+          mixer.stopAllAction();
+          mixer.uncacheRoot(root);
+        } else {
+          for (const name of Object.keys(bones)) base[name] = bones[name].quaternion.clone();
         }
-      });
+        return { root, bones, base };
+      };
+
+      // Room Santa.
       const anchor = new THREE.Group();
       anchor.position.set(-3.0, 0, -3.1);
       anchor.rotation.y = 0.14;
       room.group.add(anchor);
       model.scale.setScalar(3.2);
       anchor.add(model);
-
-      const rest = {};
-      const bones = {};
-      model.traverse((object) => {
-        if (object.isBone) {
-          bones[object.name] = object;
-          rest[object.name] = object.quaternion.clone();
-        }
-      });
-      const base = {};
-      const walk = gltf.animations.find((clip) => clip.name === 'walk') || gltf.animations[0];
-      if (walk) {
-        const mixer = new THREE.AnimationMixer(model);
-        const action = mixer.clipAction(walk);
-        action.play();
-        mixer.setTime(0);
-        // Walk frame 0 gives natural arms-down shoulders; reset legs to rest.
-        for (const name of ['LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase']) {
-          if (bones[name] && rest[name]) bones[name].quaternion.copy(rest[name]);
-        }
-        model.updateMatrixWorld(true);
-        for (const name of Object.keys(bones)) base[name] = bones[name].quaternion.clone();
-        mixer.stopAllAction();
-        mixer.uncacheRoot(model);
-      } else {
-        for (const name of Object.keys(bones)) base[name] = bones[name].quaternion.clone();
-      }
-
+      const roomPose = poseModel(model);
       santa.kind = 'model';
       santa.dollGroup.visible = false;
       santa.group = anchor;
-      santa.model = { anchor, root: model, bones, base };
+      santa.model = { anchor, ...roomPose };
       santa.waveSmooth = 0;
       santa.hit.position.set(-3.0, 2.9, -3.1);
       santa.hit.scale.setScalar(2.3);
@@ -3190,11 +3204,41 @@ function boot() {
         santa.spot.target.position.set(-3.0, 4.0, -3.0);
         santa.spot.target.updateMatrixWorld();
       }
+
+      // Outdoor snow Santa.
+      const outdoorAnchor = new THREE.Group();
+      outdoorAnchor.position.set(-2.6, 0, -1.8);
+      outdoorAnchor.rotation.y = 0.12;
+      outdoorGroup.add(outdoorAnchor);
+      outdoorModel.scale.setScalar(3.2);
+      outdoorAnchor.add(outdoorModel);
+      const outdoorPose = poseModel(outdoorModel);
+      const outdoorHit = new THREE.Mesh(new THREE.SphereGeometry(1.35, 16, 12), interactiveHitMaterial);
+      outdoorHit.position.set(-2.6, 2.9, -1.8);
+      outdoorHit.scale.setScalar(2.3);
+      outdoorHit.castShadow = false;
+      outdoorHit.receiveShadow = false;
+      outdoorHit.userData.isSanta = true;
+      outdoorHit.userData.santaZone = 'outdoor';
+      outdoorGroup.add(outdoorHit);
+      const outdoorFill = new THREE.PointLight(0xffe9d2, 2.8, 8.5, 2);
+      outdoorFill.position.set(-2.6, 5.2, 0.6);
+      outdoorGroup.add(outdoorFill);
+      outdoorSanta = {
+        kind: 'model',
+        group: outdoorAnchor,
+        model: { anchor: outdoorAnchor, ...outdoorPose },
+        hit: outdoorHit,
+        waveBoost: 0,
+        waveSmooth: 0,
+        fill: outdoorFill,
+        fillBase: 2.8,
+      };
+      if (Array.isArray(interactiveTargets)) interactiveTargets.push(outdoorHit);
     }, undefined, (error) => {
       console.warn('[merry-christmas] Santa model unavailable; keeping the fallback figure.', error);
     });
   }
-
 
   /* ------------------------------- Post-processing ------------------------ */
 
@@ -3499,6 +3543,7 @@ function boot() {
       snowman,
       giftInteractives,
       room,
+      get outdoorSanta() { return outdoorSanta; },
       outdoorGroup,
       skyGroup,
       THREE,
@@ -3640,7 +3685,11 @@ function boot() {
     camera.updateMatrixWorld();
     raycaster.setFromCamera(pointer, camera);
     const hits = raycaster.intersectObjects(interactiveTargets, true)
-      .filter((hit) => roomEnabled || !hit.object.userData.isSanta);
+      .filter((hit) => {
+        const data = hit.object.userData;
+        if (!data || !data.isSanta) return true;
+        return roomEnabled ? data.santaZone === 'room' : data.santaZone === 'outdoor';
+      });
     if (!hits.length) return null;
     hits.sort((a, b) => a.distance - b.distance);
     let object = hits[0].object;
@@ -3653,8 +3702,9 @@ function boot() {
         if (data.isStarHit) return { type: 'star', hit: hits[0] };
         if (data.isTreeHit) return { type: 'tree', hit: hits[0] };
         if (data.isSanta) {
-          if (!roomEnabled) return null;
-          return { type: 'santa', hit: hits[0] };
+          const controller = data.santaZone === 'outdoor' ? outdoorSanta : room.santa;
+          if (!controller) return null;
+          return { type: 'santa', santa: controller, hit: hits[0] };
         }
       }
       object = object.parent;
@@ -3756,11 +3806,12 @@ function boot() {
     showBlessing('SNOWMAN SAYS', '小雪人向你问好', pick(snowman.userData.messages), '/merry-christmas/gift-images/snowman.svg');
   }
 
-  function triggerSanta() {
-    if (!roomEnabled || !room.santa) return;
-    room.santa.waveBoost = 1;
+  function triggerSanta(santa) {
+    const target = santa || room.santa;
+    if (!target) return;
+    target.waveBoost = 1;
     spawnSparkles(
-      room.santa.group.position.clone().add(new THREE.Vector3(0, 2.25, 0)),
+      target.group.position.clone().add(new THREE.Vector3(0, 3.8, 0)),
       16,
       0xffd7a0,
       { spread: 0.42, speed: 0.85, life: 1.5, up: 0.32 }
@@ -3775,7 +3826,7 @@ function boot() {
     if (result.type === 'gift') triggerGift(result.gift);
     else if (result.type === 'dog') triggerDog(result.dog);
     else if (result.type === 'snowman') triggerSnowman();
-    else if (result.type === 'santa') triggerSanta();
+    else if (result.type === 'santa') triggerSanta(result.santa);
     else if (result.type === 'star') triggerWish();
     else if (result.type === 'tree') triggerShake();
   }
@@ -3904,6 +3955,35 @@ function boot() {
   let previousTime = performance.now();
   const updateColor = new THREE.Color();
 
+  function updateModelSanta(santa, delta) {
+    if (!santa || santa.kind !== 'model' || !santa.model) return;
+    const boost = santa.waveBoost || 0;
+    santa.waveBoost = Math.max(0, boost - delta * 0.3);
+    const { anchor, bones, base } = santa.model;
+    anchor.position.y = Math.sin(sceneTime * 0.9) * 0.012 * motionAmp;
+    const dx = camera.position.x - anchor.position.x;
+    const dz = camera.position.z - anchor.position.z;
+    const localYaw = Math.atan2(dx, dz) - anchor.rotation.y;
+    const yaw = clamp(localYaw, -0.6, 0.6) * 0.72;
+    const dy = camera.position.y - (anchor.position.y + 4.6);
+    const pitch = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -0.3, 0.35);
+    santa.waveSmooth = (santa.waveSmooth || 0) + (Math.min(1, boost * 1.4) - (santa.waveSmooth || 0)) * Math.min(1, delta * 5);
+    const wave = santa.waveSmooth || 0;
+    if (bones.Head && base.Head) {
+      bones.Head.quaternion.copy(base.Head)
+        .multiply(santaTmpQuat.setFromEuler(santaTmpEuler.set(-pitch * 0.55, yaw, Math.sin(sceneTime * 0.55) * 0.02 * motionAmp + wave * Math.sin(sceneTime * 4.2) * 0.025)));
+    }
+    if (bones.LeftArm && base.LeftArm) {
+      bones.LeftArm.quaternion.copy(base.LeftArm)
+        .multiply(santaTmpQuat.setFromEuler(santaTmpEuler.set(0, 0, wave * 1.55 + Math.sin(sceneTime * 5.2) * 0.16 * wave)));
+    }
+    if (bones.LeftForeArm && base.LeftForeArm) {
+      bones.LeftForeArm.quaternion.copy(base.LeftForeArm)
+        .multiply(santaTmpQuat.setFromEuler(santaTmpEuler.set(0, 0, wave * 0.18 + Math.sin(sceneTime * 4.6) * 0.1 * wave)));
+    }
+    if (santa.fill) santa.fill.intensity = (santa.fillBase || 4.2) + boost * 1.6;
+  }
+
   function animate(now) {
     const delta = Math.min((now - previousTime) / 1000, 0.05);
     previousTime = now;
@@ -3966,6 +4046,9 @@ function boot() {
         room.windowSnow.geometry.attributes.position.needsUpdate = true;
       }
     }
+    if (!roomEnabled) {
+      updateModelSanta(outdoorSanta, delta);
+    }
     if (roomEnabled) {
       const cameraHeight = camera.position.y;
       const hideCeiling = room.ceilingHidden ? cameraHeight > 9.6 : cameraHeight > 10.6;
@@ -3976,32 +4059,10 @@ function boot() {
       if (room.santa) {
         const santa = room.santa;
         const boost = santa.waveBoost || 0;
-        santa.waveBoost = Math.max(0, boost - delta * 0.3);
         if (santa.kind === 'model' && santa.model) {
-          const { anchor, bones, base } = santa.model;
-          anchor.position.y = Math.sin(sceneTime * 0.9) * 0.012 * motionAmp;
-          const dx = camera.position.x - anchor.position.x;
-          const dz = camera.position.z - anchor.position.z;
-          const localYaw = Math.atan2(dx, dz) - anchor.rotation.y;
-          const yaw = clamp(localYaw, -0.6, 0.6) * 0.72;
-          const dy = camera.position.y - (anchor.position.y + 2.05);
-          const pitch = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -0.3, 0.35);
-          santa.waveSmooth = (santa.waveSmooth || 0) + (Math.min(1, boost * 1.4) - (santa.waveSmooth || 0)) * Math.min(1, delta * 5);
-          const wave = santa.waveSmooth || 0;
-          if (bones.Head && base.Head) {
-            bones.Head.quaternion.copy(base.Head)
-              .multiply(santaTmpQuat.setFromEuler(santaTmpEuler.set(-pitch * 0.55, yaw, Math.sin(sceneTime * 0.55) * 0.02 * motionAmp + wave * Math.sin(sceneTime * 4.2) * 0.025)));
-          }
-          if (bones.LeftArm && base.LeftArm) {
-            bones.LeftArm.quaternion.copy(base.LeftArm)
-              .multiply(santaTmpQuat.setFromEuler(santaTmpEuler.set(0, 0, wave * 1.55 + Math.sin(sceneTime * 5.2) * 0.16 * wave)));
-          }
-          if (bones.LeftForeArm && base.LeftForeArm) {
-            bones.LeftForeArm.quaternion.copy(base.LeftForeArm)
-              .multiply(santaTmpQuat.setFromEuler(santaTmpEuler.set(0, 0, wave * 0.18 + Math.sin(sceneTime * 4.6) * 0.1 * wave)));
-          }
-          if (santa.fill) santa.fill.intensity = 4.2 + boost * 1.6;
+          updateModelSanta(santa, delta);
         } else {
+          santa.waveBoost = Math.max(0, boost - delta * 0.3);
           santa.group.position.y = Math.sin(sceneTime * 0.9) * 0.012 * motionAmp;
           const dx = camera.position.x - santa.group.position.x;
           const dz = camera.position.z - santa.group.position.z;
