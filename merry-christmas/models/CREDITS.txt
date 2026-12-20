@@ -1,0 +1,6 @@
+Realistic Santa model: "Santa Claus" by Grab3D (https://grab3d.com/models/characters/santa-claus/)
+License: CC0 1.0 Universal (public domain dedication).
+Origin: AI-assisted asset (base mesh/textures generated with Meshy, then cleaned up in Blender).
+Rig: 24 humanoid bones with walk/run clips (Meshy Auto-Rig).
+This repository uses an optimized copy: ~300k triangles simplified to ~38%, 1024px PBR textures.
+The original license text is available at https://grab3d.com/dl/santa-claus/LICENSE.txt

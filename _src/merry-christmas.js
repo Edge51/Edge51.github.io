@@ -9,8 +9,10 @@
  *     --outfile=assets/js/merry-christmas.js
  *
  * The outdoor scene is procedural. The optional warm room environment uses
- * CC0 PBR textures from Poly Haven (see merry-christmas/textures/CREDITS.txt);
- * all geometry, fire, snow, artwork and lighting are procedural.
+ * CC0 PBR textures from Poly Haven (see merry-christmas/textures/CREDITS.txt)
+ * and a CC0 realistic, rigged Santa model from Grab3D
+ * (see merry-christmas/models/CREDITS.txt). The room, fire, snow, artwork and
+ * lighting are procedural; the procedural Santa remains as a load fallback.
  */
 
 import * as THREE from 'three';
@@ -21,6 +23,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const TAU = Math.PI * 2;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -3062,26 +3065,37 @@ function boot() {
     addContactShadow(2.5, 1.8, -3.0, -3.1, 0.55);
     addContactShadow(1.6, 1.5, -3.85, -3.45, 0.42);
 
-    const santaHit = santaMesh(new THREE.SphereGeometry(1.35, 16, 12), interactiveHitMaterial, 0, 1.45, 0, santaGroup);
+    const santaHit = new THREE.Mesh(new THREE.SphereGeometry(1.35, 16, 12), interactiveHitMaterial);
+    santaHit.position.set(-3.0, 1.45, -3.1);
     santaHit.castShadow = false;
     santaHit.receiveShadow = false;
     santaHit.userData.isSanta = true;
+    group.add(santaHit);
 
     const santa = {
       group: santaGroup,
+      dollGroup: santaGroup,
       head: headGroup,
       eyes: eyeGroups,
       waveArm,
       waveBase: -2.45,
       waveBoost: 0,
+      waveSmooth: 0,
+      kind: 'doll',
       hit: santaHit,
+      sack: sackGroup,
     };
 
     // A soft front fill so Santa's face and beard read clearly in the room.
-    const santaFill = new THREE.PointLight(0xffe9d2, 1.8, 6.5, 2);
+    const santaFill = new THREE.PointLight(0xffe9d2, 4.2, 7.0, 2);
     santaFill.position.set(-3.0, 3.2, -1.2);
     group.add(santaFill);
     santa.fill = santaFill;
+    const santaSpot = new THREE.SpotLight(0xffead2, 34, 12, 0.36, 0.85, 2);
+    santaSpot.position.set(-2.0, 4.3, 1.2);
+    santaSpot.target.position.set(-3.0, 1.9, -3.0);
+    group.add(santaSpot);
+    group.add(santaSpot.target);
 
 
     return { group, ceilingGroup, ceilingHidden: false, windowSnow, windowSnowPositions, windowSnowSpeeds, windowSnowCount, fireFlames, fireLight, lampLight, santa };
@@ -3089,6 +3103,75 @@ function boot() {
   const room = createRoom();
   room.group.visible = false;
   scene.add(room.group);
+
+  // Load the realistic CC0 Santa only after the page is ready. The procedural
+  // fallback stays available until (or unless) the GLB arrives.
+  let santaModelRequested = false;
+  function loadSantaModel() {
+    if (santaModelRequested || !room.santa) return;
+    santaModelRequested = true;
+    const loader = new GLTFLoader();
+    loader.load('/merry-christmas/models/santa.glb', (gltf) => {
+      const santa = room.santa;
+      const model = gltf.scene;
+      model.traverse((object) => {
+        if (object.isMesh) {
+          object.castShadow = true;
+          object.receiveShadow = true;
+          object.frustumCulled = false;
+          if (object.material) {
+            object.material.envMapIntensity = 0.35;
+            object.material.needsUpdate = true;
+          }
+        }
+      });
+      const anchor = new THREE.Group();
+      anchor.position.set(-3.0, 0, -3.1);
+      anchor.rotation.y = 0.14;
+      room.group.add(anchor);
+      model.scale.setScalar(1.5);
+      anchor.add(model);
+
+      const rest = {};
+      const bones = {};
+      model.traverse((object) => {
+        if (object.isBone) {
+          bones[object.name] = object;
+          rest[object.name] = object.quaternion.clone();
+        }
+      });
+      const base = {};
+      const walk = gltf.animations.find((clip) => clip.name === 'walk') || gltf.animations[0];
+      if (walk) {
+        const mixer = new THREE.AnimationMixer(model);
+        const action = mixer.clipAction(walk);
+        action.play();
+        mixer.setTime(0);
+        // Walk frame 0 gives natural arms-down shoulders; reset legs to rest.
+        for (const name of ['LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase']) {
+          if (bones[name] && rest[name]) bones[name].quaternion.copy(rest[name]);
+        }
+        model.updateMatrixWorld(true);
+        for (const name of Object.keys(bones)) base[name] = bones[name].quaternion.clone();
+        mixer.stopAllAction();
+        mixer.uncacheRoot(model);
+      } else {
+        for (const name of Object.keys(bones)) base[name] = bones[name].quaternion.clone();
+      }
+
+      santa.kind = 'model';
+      santa.dollGroup.visible = false;
+      santa.group = anchor;
+      santa.model = { anchor, root: model, bones, base };
+      santa.waveSmooth = 0;
+      if (santa.sack) {
+        room.group.updateMatrixWorld(true);
+        room.group.attach(santa.sack);
+      }
+    }, undefined, (error) => {
+      console.warn('[merry-christmas] Santa model unavailable; keeping the fallback figure.', error);
+    });
+  }
 
 
   /* ------------------------------- Post-processing ------------------------ */
@@ -3432,6 +3515,7 @@ function boot() {
     window.__XMAS_READY__ = true;
     document.documentElement.dataset.xmas = 'ready';
     queuePlayHint();
+    window.setTimeout(loadSantaModel, 900);
   }
 
   /* ------------------------------ Interactions ---------------------------- */
@@ -3793,6 +3877,8 @@ function boot() {
   /* ------------------------------- Animation ------------------------------ */
 
   let sceneTime = 0;
+  const santaTmpEuler = new THREE.Euler();
+  const santaTmpQuat = new THREE.Quaternion();
   let previousTime = performance.now();
   const updateColor = new THREE.Color();
 
@@ -3869,20 +3955,46 @@ function boot() {
         const santa = room.santa;
         const boost = santa.waveBoost || 0;
         santa.waveBoost = Math.max(0, boost - delta * 0.3);
-        santa.group.position.y = Math.sin(sceneTime * 0.9) * 0.012 * motionAmp;
-        const dx = camera.position.x - santa.group.position.x;
-        const dz = camera.position.z - santa.group.position.z;
-        const localYaw = Math.atan2(dx, dz) - santa.group.rotation.y;
-        const targetYaw = clamp(localYaw, -0.55, 0.55) * 0.75 + Math.sin(sceneTime * 0.36) * 0.025 * motionAmp;
-        santa.head.rotation.y += (targetYaw - santa.head.rotation.y) * Math.min(1, delta * 2.4);
-        santa.head.rotation.z = Math.sin(sceneTime * 0.55) * 0.02 * motionAmp + boost * Math.sin(sceneTime * 4.2) * 0.03;
-        santa.head.rotation.x = Math.sin(sceneTime * 0.45) * 0.012 * motionAmp;
-        santa.waveArm.rotation.z = santa.waveBase + Math.sin(sceneTime * 2.1) * 0.09 * motionAmp + Math.sin(sceneTime * 5.2) * 0.24 * boost;
-        santa.waveArm.rotation.x = Math.sin(sceneTime * 1.35) * 0.03 * motionAmp + boost * 0.08;
-        const blinkCycle = (sceneTime + 1.7) % 5.2;
-        const blink = blinkCycle > 5.0 ? Math.sin(((blinkCycle - 5.0) / 0.2) * Math.PI) : 0;
-        for (const eye of santa.eyes) eye.scale.y = 1 - blink * 0.92;
-        if (santa.fill) santa.fill.intensity = 1.8 + boost * 1.15;
+        if (santa.kind === 'model' && santa.model) {
+          const { anchor, bones, base } = santa.model;
+          anchor.position.y = Math.sin(sceneTime * 0.9) * 0.012 * motionAmp;
+          const dx = camera.position.x - anchor.position.x;
+          const dz = camera.position.z - anchor.position.z;
+          const localYaw = Math.atan2(dx, dz) - anchor.rotation.y;
+          const yaw = clamp(localYaw, -0.6, 0.6) * 0.72;
+          const dy = camera.position.y - (anchor.position.y + 2.05);
+          const pitch = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -0.3, 0.35);
+          santa.waveSmooth = (santa.waveSmooth || 0) + (Math.min(1, boost * 1.4) - (santa.waveSmooth || 0)) * Math.min(1, delta * 5);
+          const wave = santa.waveSmooth || 0;
+          if (bones.Head && base.Head) {
+            bones.Head.quaternion.copy(base.Head)
+              .multiply(santaTmpQuat.setFromEuler(santaTmpEuler.set(-pitch * 0.55, yaw, Math.sin(sceneTime * 0.55) * 0.02 * motionAmp + wave * Math.sin(sceneTime * 4.2) * 0.025)));
+          }
+          if (bones.LeftArm && base.LeftArm) {
+            bones.LeftArm.quaternion.copy(base.LeftArm)
+              .multiply(santaTmpQuat.setFromEuler(santaTmpEuler.set(0, 0, wave * 1.55 + Math.sin(sceneTime * 5.2) * 0.16 * wave)));
+          }
+          if (bones.LeftForeArm && base.LeftForeArm) {
+            bones.LeftForeArm.quaternion.copy(base.LeftForeArm)
+              .multiply(santaTmpQuat.setFromEuler(santaTmpEuler.set(0, 0, wave * 0.18 + Math.sin(sceneTime * 4.6) * 0.1 * wave)));
+          }
+          if (santa.fill) santa.fill.intensity = 4.2 + boost * 1.6;
+        } else {
+          santa.group.position.y = Math.sin(sceneTime * 0.9) * 0.012 * motionAmp;
+          const dx = camera.position.x - santa.group.position.x;
+          const dz = camera.position.z - santa.group.position.z;
+          const localYaw = Math.atan2(dx, dz) - santa.group.rotation.y;
+          const targetYaw = clamp(localYaw, -0.55, 0.55) * 0.75 + Math.sin(sceneTime * 0.36) * 0.025 * motionAmp;
+          santa.head.rotation.y += (targetYaw - santa.head.rotation.y) * Math.min(1, delta * 2.4);
+          santa.head.rotation.z = Math.sin(sceneTime * 0.55) * 0.02 * motionAmp + boost * Math.sin(sceneTime * 4.2) * 0.03;
+          santa.head.rotation.x = Math.sin(sceneTime * 0.45) * 0.012 * motionAmp;
+          santa.waveArm.rotation.z = santa.waveBase + Math.sin(sceneTime * 2.1) * 0.09 * motionAmp + Math.sin(sceneTime * 5.2) * 0.24 * boost;
+          santa.waveArm.rotation.x = Math.sin(sceneTime * 1.35) * 0.03 * motionAmp + boost * 0.08;
+          const blinkCycle = (sceneTime + 1.7) % 5.2;
+          const blink = blinkCycle > 5.0 ? Math.sin(((blinkCycle - 5.0) / 0.2) * Math.PI) : 0;
+          for (const eye of santa.eyes) eye.scale.y = 1 - blink * 0.92;
+          if (santa.fill) santa.fill.intensity = 4.2 + boost * 1.6;
+        }
       }
       for (let i = 0; i < room.fireFlames.length; i += 1) {
         const flame = room.fireFlames[i];
