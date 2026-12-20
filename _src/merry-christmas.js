@@ -3447,6 +3447,119 @@ function boot() {
   if (resetButton) resetButton.addEventListener('click', resetView);
   canvas.addEventListener('dblclick', resetView);
 
+  /* -------------------------------- Music --------------------------------- */
+
+  const bgm = document.getElementById('bgm');
+  const musicButton = document.getElementById('toggle-music');
+  const MUSIC_VOLUME = 0.36;
+  let musicEnabled = true;
+  let musicStarted = false;
+  let musicFadeTimer = 0;
+
+  function setMusicButtonState() {
+    if (!musicButton) return;
+    musicButton.setAttribute('aria-pressed', String(musicEnabled));
+    musicButton.classList.toggle('is-active', musicEnabled);
+    musicButton.setAttribute('aria-label', musicEnabled ? '关闭圣诞背景音乐' : '开启圣诞背景音乐');
+    musicButton.setAttribute('title', musicEnabled ? '背景音乐（开）' : '背景音乐（关）');
+  }
+
+  function fadeMusicTo(target, duration, done) {
+    if (!bgm) return;
+    if (musicFadeTimer) {
+      window.clearInterval(musicFadeTimer);
+      musicFadeTimer = 0;
+    }
+    const from = bgm.volume;
+    const start = performance.now();
+    if (duration <= 0) {
+      bgm.volume = target;
+      if (done) done();
+      return;
+    }
+    musicFadeTimer = window.setInterval(() => {
+      const t = Math.min(1, (performance.now() - start) / duration);
+      bgm.volume = Math.max(0, Math.min(1, from + (target - from) * t));
+      if (t >= 1) {
+        window.clearInterval(musicFadeTimer);
+        musicFadeTimer = 0;
+        if (done) done();
+      }
+    }, 40);
+  }
+
+  function startMusic() {
+    if (!bgm || !musicEnabled) return;
+    if (musicFadeTimer) {
+      window.clearInterval(musicFadeTimer);
+      musicFadeTimer = 0;
+    }
+    musicStarted = true;
+    if (!bgm.paused && !bgm.ended) {
+      fadeMusicTo(MUSIC_VOLUME, 900);
+      return;
+    }
+    bgm.volume = 0;
+    let playPromise;
+    try {
+      playPromise = bgm.play();
+    } catch (error) {
+      musicStarted = false;
+      return;
+    }
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise.then(() => {
+        if (musicEnabled && musicStarted) fadeMusicTo(MUSIC_VOLUME, 1800);
+      }).catch(() => {
+        musicStarted = false;
+      });
+    } else {
+      fadeMusicTo(MUSIC_VOLUME, 1800);
+    }
+  }
+
+  function stopMusic() {
+    if (!bgm) return;
+    fadeMusicTo(0, 550, () => {
+      if (bgm) bgm.pause();
+      musicStarted = false;
+    });
+  }
+
+  function handleMusicToggle() {
+    if (!bgm) return;
+    if (!musicEnabled) {
+      musicEnabled = true;
+      setMusicButtonState();
+      startMusic();
+      return;
+    }
+    if (!musicStarted) {
+      startMusic();
+      return;
+    }
+    musicEnabled = false;
+    setMusicButtonState();
+    stopMusic();
+  }
+
+  if (musicButton) {
+    setMusicButtonState();
+    musicButton.addEventListener('click', handleMusicToggle);
+  }
+  if (bgm) {
+    bgm.addEventListener('error', () => {
+      console.warn('[merry-christmas] Background music could not be loaded.');
+    });
+    // Autoplay needs a gesture: start on the first interaction anywhere else.
+    window.addEventListener('pointerdown', (event) => {
+      if (!musicEnabled || musicStarted) return;
+      const target = event.target;
+      if (target && target.closest && target.closest('#toggle-music')) return;
+      startMusic();
+    }, { passive: true });
+  }
+
   /* ------------------------- Camera framing & resize ----------------------- */
 
   function setViewOffset(width, height) {
