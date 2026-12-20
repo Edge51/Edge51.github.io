@@ -3978,6 +3978,17 @@ function boot() {
   let sceneTime = 0;
   const santaTmpEuler = new THREE.Euler();
   const santaTmpQuat = new THREE.Quaternion();
+  const santaTmpQuatB = new THREE.Quaternion();
+  const santaTmpQuatC = new THREE.Quaternion();
+  const santaTmpVecA = new THREE.Vector3();
+  const santaTmpVecB = new THREE.Vector3();
+  const santaTmpVecC = new THREE.Vector3();
+  const santaTmpVecD = new THREE.Vector3();
+  const santaTmpMatA = new THREE.Matrix4();
+  const santaTmpMatB = new THREE.Matrix4();
+  const santaHandLocalF = new THREE.Vector3(0, 1, 0);
+  const santaHandLocalP = new THREE.Vector3(0.67, 0, -0.73).normalize();
+  const santaHandLocalS = new THREE.Vector3().crossVectors(santaHandLocalF, santaHandLocalP).normalize();
   let previousTime = performance.now();
   const updateColor = new THREE.Color();
 
@@ -4000,12 +4011,34 @@ function boot() {
         .multiply(santaTmpQuat.setFromEuler(santaTmpEuler.set(-pitch * 0.55, yaw, Math.sin(sceneTime * 0.55) * 0.02 * motionAmp + wave * Math.sin(sceneTime * 4.2) * 0.025)));
     }
     if (bones.LeftArm && base.LeftArm) {
+      // Raise the upper arm a little, then let the elbow do most of the work.
       bones.LeftArm.quaternion.copy(base.LeftArm)
-        .multiply(santaTmpQuat.setFromEuler(santaTmpEuler.set(0, 0, wave * 1.55 + Math.sin(sceneTime * 5.2) * 0.16 * wave)));
+        .multiply(santaTmpQuat.setFromEuler(santaTmpEuler.set(0, 0, wave * 0.9 + Math.sin(sceneTime * 5.2) * 0.04 * wave)));
     }
     if (bones.LeftForeArm && base.LeftForeArm) {
       bones.LeftForeArm.quaternion.copy(base.LeftForeArm)
-        .multiply(santaTmpQuat.setFromEuler(santaTmpEuler.set(0, 0, wave * 0.18 + Math.sin(sceneTime * 4.6) * 0.1 * wave)));
+        .multiply(santaTmpQuat.setFromEuler(santaTmpEuler.set(0, 0, wave * 1.3 + Math.sin(sceneTime * 5.2 + 0.7) * 0.1 * wave)));
+    }
+    if (bones.LeftHand && base.LeftHand && wave > 0.001) {
+      // Point the open palm toward the viewer with fingers up, so the wave
+      // reads as a real greeting instead of the back/side of a stiff glove.
+      bones.LeftHand.quaternion.copy(base.LeftHand);
+      bones.LeftHand.getWorldPosition(santaTmpVecA);
+      bones.LeftHand.parent.getWorldQuaternion(santaTmpQuatB);
+      const palmDir = santaTmpVecB.copy(camera.position).sub(santaTmpVecA).normalize();
+      const upDir = santaTmpVecC.set(0, 1, 0);
+      upDir.addScaledVector(palmDir, -upDir.dot(palmDir)).normalize();
+      const sideDir = santaTmpVecD.crossVectors(upDir, palmDir).normalize();
+      santaTmpMatA.makeBasis(sideDir, upDir, palmDir);
+      santaTmpMatB.makeBasis(santaHandLocalS, santaHandLocalF, santaHandLocalP);
+      santaTmpMatB.transpose();
+      santaTmpMatA.multiply(santaTmpMatB);
+      santaTmpQuatC.setFromRotationMatrix(santaTmpMatA);
+      santaTmpQuat.setFromAxisAngle(palmDir, Math.sin(sceneTime * 6.4) * 0.18 * wave);
+      santaTmpQuatC.multiply(santaTmpQuat);
+      santaTmpQuatB.invert();
+      santaTmpQuatC.premultiply(santaTmpQuatB);
+      bones.LeftHand.quaternion.copy(base.LeftHand).slerp(santaTmpQuatC, wave);
     }
     if (santa.fill) santa.fill.intensity = (santa.fillBase || 4.2) + boost * 1.6;
   }
