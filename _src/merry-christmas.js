@@ -2205,16 +2205,19 @@ function boot() {
       group.add(shadow);
     };
 
-    // Floor, ceiling and heavy beams.
+    // Floor, ceiling and heavy beams. The ceiling is grouped so it can be
+    // hidden while the camera orbits above the room instead of blocking it.
+    const ceilingGroup = new THREE.Group();
+    group.add(ceilingGroup);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, half * 2), floorMaterial);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     group.add(floor);
-    addBox(half * 2, 0.25, half * 2, 0, height, 0, trimCreamMaterial, false, true);
+    ceilingGroup.add(addBox(half * 2, 0.25, half * 2, 0, height, 0, trimCreamMaterial, false, true));
     for (const z of [-12, -4, 4, 12]) {
-      addBox(half * 2, 0.28, 0.34, 0, height - 0.28, z, beamMaterial, false, true);
+      ceilingGroup.add(addBox(half * 2, 0.28, 0.34, 0, height - 0.28, z, beamMaterial, false, true));
       for (const x of [-17.25, 17.25]) {
-        addBox(0.42, 0.46, 0.5, x, height - 0.62, z, beamMaterial);
+        ceilingGroup.add(addBox(0.42, 0.46, 0.5, x, height - 0.62, z, beamMaterial));
       }
     }
 
@@ -2783,10 +2786,11 @@ function boot() {
     addArtwork(-14.5, 9.15, -half + 0.45, 2.2, 1.8, 0, makeArtTexture(1));
 
     // Ceiling fixture and room lighting.
-    addCylinder(0.045, 0.045, 0.7, 8, 0, height - 0.7, 2, brassMaterial);
-    addCylinder(0.55, 0.78, 0.34, 24, 0, height - 1.18, 2, creamFabricMaterial, true, true);
+    ceilingGroup.add(addCylinder(0.045, 0.045, 0.7, 8, 0, height - 0.7, 2, brassMaterial));
+    ceilingGroup.add(addCylinder(0.55, 0.78, 0.34, 24, 0, height - 1.18, 2, creamFabricMaterial, true, true));
     const ceilingBulb = addMesh(new THREE.SphereGeometry(0.13, 14, 10), new THREE.MeshBasicMaterial({ color: 0xfff0c8, toneMapped: false }), 0, height - 1.44, 2);
     ceilingBulb.castShadow = false;
+    ceilingGroup.add(ceilingBulb);
     const ceilingLight = new THREE.PointLight(0xffd9b4, 1.65, 26, 2);
     ceilingLight.position.set(0, height - 1.55, 2);
     group.add(ceilingLight);
@@ -2795,7 +2799,7 @@ function boot() {
     windowGlow.position.set(7, 5.6, -half + 1.1);
     group.add(windowGlow);
 
-    return { group, windowSnow, windowSnowPositions, windowSnowSpeeds, windowSnowCount, fireFlames, fireLight, lampLight };
+    return { group, ceilingGroup, ceilingHidden: false, windowSnow, windowSnowPositions, windowSnowSpeeds, windowSnowCount, fireFlames, fireLight, lampLight };
   }
   const room = createRoom();
   room.group.visible = false;
@@ -2864,6 +2868,10 @@ function boot() {
     roomEnabled = enabled;
     room.group.visible = enabled;
     outdoorGroup.visible = !enabled;
+    if (!enabled) {
+      room.ceilingHidden = false;
+      room.ceilingGroup.visible = true;
+    }
     room.windowSnow.visible = enabled && snowVisible;
     room.fireLight.intensity = enabled ? 2.8 : 0;
     room.lampLight.intensity = enabled ? 2.3 : 0;
@@ -3536,6 +3544,12 @@ function boot() {
       }
     }
     if (roomEnabled) {
+      const cameraHeight = camera.position.y;
+      const hideCeiling = room.ceilingHidden ? cameraHeight > 9.6 : cameraHeight > 10.6;
+      if (hideCeiling !== room.ceilingHidden) {
+        room.ceilingHidden = hideCeiling;
+        room.ceilingGroup.visible = !hideCeiling;
+      }
       for (let i = 0; i < room.fireFlames.length; i += 1) {
         const flame = room.fireFlames[i];
         const flicker = 0.82 + 0.18 * Math.sin(sceneTime * (9 + i * 2.7) + i * 1.9);
