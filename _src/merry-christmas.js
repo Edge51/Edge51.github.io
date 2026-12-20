@@ -2206,6 +2206,7 @@ function boot() {
       shadow.rotation.x = -Math.PI / 2;
       shadow.position.set(x, 0.047, z);
       group.add(shadow);
+      return shadow;
     };
 
     // Floor, ceiling and heavy beams. The ceiling is grouped so it can be
@@ -3062,8 +3063,8 @@ function boot() {
     santaGroup.rotation.y = 0.14;
     santaGroup.scale.setScalar(0.86);
     group.add(santaGroup);
-    addContactShadow(2.5, 1.8, -3.0, -3.1, 0.55);
-    addContactShadow(1.6, 1.5, -3.85, -3.45, 0.42);
+    const santaShadow = addContactShadow(2.5, 1.8, -3.0, -3.1, 0.55);
+    const sackShadow = addContactShadow(1.6, 1.5, -3.85, -3.45, 0.42);
 
     const santaHit = new THREE.Mesh(new THREE.SphereGeometry(1.35, 16, 12), interactiveHitMaterial);
     santaHit.position.set(-3.0, 1.45, -3.1);
@@ -3084,6 +3085,8 @@ function boot() {
       kind: 'doll',
       hit: santaHit,
       sack: sackGroup,
+      shadow: santaShadow,
+      sackShadow,
     };
 
     // A soft front fill so Santa's face and beard read clearly in the room.
@@ -3096,6 +3099,7 @@ function boot() {
     santaSpot.target.position.set(-3.0, 1.9, -3.0);
     group.add(santaSpot);
     group.add(santaSpot.target);
+    santa.spot = santaSpot;
 
 
     return { group, ceilingGroup, ceilingHidden: false, windowSnow, windowSnowPositions, windowSnowSpeeds, windowSnowCount, fireFlames, fireLight, lampLight, santa };
@@ -3129,7 +3133,7 @@ function boot() {
       anchor.position.set(-3.0, 0, -3.1);
       anchor.rotation.y = 0.14;
       room.group.add(anchor);
-      model.scale.setScalar(1.5);
+      model.scale.setScalar(3.2);
       anchor.add(model);
 
       const rest = {};
@@ -3164,9 +3168,27 @@ function boot() {
       santa.group = anchor;
       santa.model = { anchor, root: model, bones, base };
       santa.waveSmooth = 0;
+      santa.hit.position.set(-3.0, 2.9, -3.1);
+      santa.hit.scale.setScalar(2.3);
+      if (santa.shadow) {
+        santa.shadow.scale.set(1.75, 1.55, 1);
+        santa.shadow.position.set(-3.0, 0.047, -3.1);
+      }
       if (santa.sack) {
         room.group.updateMatrixWorld(true);
         room.group.attach(santa.sack);
+        santa.sack.position.set(-4.45, 0, -3.2);
+        santa.sack.scale.multiplyScalar(2.0);
+      }
+      if (santa.sackShadow) {
+        santa.sackShadow.scale.set(2.0, 1.9, 1);
+        santa.sackShadow.position.set(-4.45, 0.047, -3.2);
+      }
+      if (santa.fill) santa.fill.position.set(-3.0, 5.4, -0.7);
+      if (santa.spot) {
+        santa.spot.position.set(-2.0, 8.0, 2.0);
+        santa.spot.target.position.set(-3.0, 4.0, -3.0);
+        santa.spot.target.updateMatrixWorld();
       }
     }, undefined, (error) => {
       console.warn('[merry-christmas] Santa model unavailable; keeping the fallback figure.', error);
