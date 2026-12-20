@@ -3613,6 +3613,7 @@ function boot() {
 
 
   let blessingTimer = 0;
+  let santaCardTimer = 0;
   let playHintTimer = 0;
   let playHintScheduled = false;
   let playHintDismissed = false;
@@ -3622,6 +3623,13 @@ function boot() {
   let wishEnergy = 0;
   const activeEffects = [];
   const motionAmp = prefersReducedMotion ? 0.35 : 1;
+
+  function cancelSantaCard() {
+    if (santaCardTimer) {
+      window.clearTimeout(santaCardTimer);
+      santaCardTimer = 0;
+    }
+  }
 
   function hideBlessing() {
     if (blessingTimer) {
@@ -3757,6 +3765,7 @@ function boot() {
   }
 
   function triggerShake() {
+    cancelSantaCard();
     shakeEnergy = Math.min(1.4, shakeEnergy + 0.85);
     if (window.__xmasToast) {
       window.__xmasToast(snowVisible ? '下雪啦 ❄️' : '圣诞树晃了晃，彩灯更亮了 ✨');
@@ -3764,6 +3773,7 @@ function boot() {
   }
 
   function triggerWish() {
+    cancelSantaCard();
     wishEnergy = Math.min(1.5, wishEnergy + 0.9);
     spawnSparkles(
       starGroup.position.clone().add(new THREE.Vector3(0, 0.1, 0)),
@@ -3775,6 +3785,7 @@ function boot() {
   }
 
   function triggerGift(gift) {
+    cancelSantaCard();
     if (!gift) return;
     gift.userData.animating = true;
     gift.userData.animTime = 0;
@@ -3784,6 +3795,7 @@ function boot() {
   }
 
   function triggerDog(dog) {
+    cancelSantaCard();
     if (!dog) return;
     dog.userData.wobble = 1;
     spawnSparkles(
@@ -3796,6 +3808,7 @@ function boot() {
   }
 
   function triggerSnowman() {
+    cancelSantaCard();
     snowman.userData.wobble = 1;
     spawnSparkles(
       snowman.position.clone().add(new THREE.Vector3(0, 1.55, 0)),
@@ -3809,6 +3822,7 @@ function boot() {
   function triggerSanta(santa) {
     const target = santa || room.santa;
     if (!target) return;
+    cancelSantaCard();
     target.waveBoost = 1;
     spawnSparkles(
       target.group.position.clone().add(new THREE.Vector3(0, 3.8, 0)),
@@ -3816,7 +3830,18 @@ function boot() {
       0xffd7a0,
       { spread: 0.42, speed: 0.85, life: 1.5, up: 0.32 }
     );
-    showBlessing('SANTA SAYS', '来自圣诞夜的祝福', pick(santaMessages), '/merry-christmas/gift-images/santa.svg');
+    const message = pick(santaMessages);
+    const showCard = () => {
+      santaCardTimer = 0;
+      showBlessing('SANTA SAYS', '来自圣诞夜的祝福', message, '/merry-christmas/gift-images/santa.svg');
+    };
+    if (isMobile()) {
+      // On phones the card covers the figure; let the wave play first.
+      hideBlessing();
+      santaCardTimer = window.setTimeout(showCard, 1100);
+    } else {
+      showCard();
+    }
   }
 
   function handleTap(clientX, clientY) {
