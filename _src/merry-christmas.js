@@ -3451,7 +3451,7 @@ function boot() {
 
   const bgm = document.getElementById('bgm');
   const musicButton = document.getElementById('toggle-music');
-  const MUSIC_VOLUME = 0.36;
+  const MUSIC_VOLUME = 0.34;
   let musicEnabled = true;
   let musicStarted = false;
   let musicFadeTimer = 0;

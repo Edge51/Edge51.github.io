@@ -1,5 +1,6 @@
-Background music: original music-box arrangement of "Jingle Bells"
-Melody: James Lord Pierpont, 1857 (public domain).
+Background music: original music-box arrangement of
+"We Wish You a Merry Christmas" (traditional English carol, public domain).
+Melody reference: https://abcnotation.com/tunePage?a=trillian.mit.edu/~jc/music/abc/England/xmas/WeWishYouAMerryChristmas_G/0000
 Arrangement, synthesis and recording: generated for this page with a custom
 Python synthesizer; no third-party recording or sample library was used.
-File: jingle-bells-music-box.mp3 (49.9s seamless loop, 160 kbps).
+File: we-wish-you-a-merry-christmas-music-box.mp3 (42.7s seamless loop, 160 kbps).
