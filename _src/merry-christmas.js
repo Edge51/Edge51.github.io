@@ -3613,7 +3613,7 @@ function boot() {
 
 
   let blessingTimer = 0;
-  let santaCardTimer = 0;
+  let blessingDelayTimer = 0;
   let playHintTimer = 0;
   let playHintScheduled = false;
   let playHintDismissed = false;
@@ -3624,10 +3624,10 @@ function boot() {
   const activeEffects = [];
   const motionAmp = prefersReducedMotion ? 0.35 : 1;
 
-  function cancelSantaCard() {
-    if (santaCardTimer) {
-      window.clearTimeout(santaCardTimer);
-      santaCardTimer = 0;
+  function cancelPendingBlessing() {
+    if (blessingDelayTimer) {
+      window.clearTimeout(blessingDelayTimer);
+      blessingDelayTimer = 0;
     }
   }
 
@@ -3657,6 +3657,19 @@ function boot() {
     if (blessingTimer) window.clearTimeout(blessingTimer);
     blessingTimer = window.setTimeout(hideBlessing, 10000);
     hidePlayHint();
+  }
+
+  function scheduleBlessing(kicker, title, text, imageUrl = '', delay = 700) {
+    cancelPendingBlessing();
+    hideBlessing();
+    if (delay > 0) {
+      blessingDelayTimer = window.setTimeout(() => {
+        blessingDelayTimer = 0;
+        showBlessing(kicker, title, text, imageUrl);
+      }, delay);
+    } else {
+      showBlessing(kicker, title, text, imageUrl);
+    }
   }
 
   function hidePlayHint() {
@@ -3765,7 +3778,7 @@ function boot() {
   }
 
   function triggerShake() {
-    cancelSantaCard();
+    cancelPendingBlessing();
     shakeEnergy = Math.min(1.4, shakeEnergy + 0.85);
     if (window.__xmasToast) {
       window.__xmasToast(snowVisible ? '下雪啦 ❄️' : '圣诞树晃了晃，彩灯更亮了 ✨');
@@ -3773,7 +3786,6 @@ function boot() {
   }
 
   function triggerWish() {
-    cancelSantaCard();
     wishEnergy = Math.min(1.5, wishEnergy + 0.9);
     spawnSparkles(
       starGroup.position.clone().add(new THREE.Vector3(0, 0.1, 0)),
@@ -3781,21 +3793,19 @@ function boot() {
       0xffd27a,
       { spread: 0.35, speed: 1.2, life: 1.5, up: 0.2 }
     );
-    showBlessing('MAKE A WISH', '愿望已收到 ✨', pick(wishMessages), '/merry-christmas/gift-images/gift-2.svg');
+    scheduleBlessing('MAKE A WISH', '愿望已收到 ✨', pick(wishMessages), '/merry-christmas/gift-images/gift-2.svg');
   }
 
   function triggerGift(gift) {
-    cancelSantaCard();
     if (!gift) return;
     gift.userData.animating = true;
     gift.userData.animTime = 0;
     const center = new THREE.Vector3(gift.position.x, gift.userData.height + 0.18, gift.position.z);
     spawnSparkles(center, 12, 0xffd6a0, { spread: 0.22, speed: 0.85, life: 1.2, up: 0.35 });
-    showBlessing('A LITTLE GIFT', '拆到一份祝福', gift.userData.giftMessage || '圣诞快乐！', gift.userData.giftImage);
+    scheduleBlessing('A LITTLE GIFT', '拆到一份祝福', gift.userData.giftMessage || '圣诞快乐！', gift.userData.giftImage);
   }
 
   function triggerDog(dog) {
-    cancelSantaCard();
     if (!dog) return;
     dog.userData.wobble = 1;
     spawnSparkles(
@@ -3804,11 +3814,10 @@ function boot() {
       0xe4f2ff,
       { spread: 0.25, speed: 0.65, life: 1.2, up: 0.2 }
     );
-    showBlessing('LINE PUPPY', '小狗有话说', pick(dog.userData.messages), '/merry-christmas/gift-images/puppies.svg');
+    scheduleBlessing('LINE PUPPY', '小狗有话说', pick(dog.userData.messages), '/merry-christmas/gift-images/puppies.svg');
   }
 
   function triggerSnowman() {
-    cancelSantaCard();
     snowman.userData.wobble = 1;
     spawnSparkles(
       snowman.position.clone().add(new THREE.Vector3(0, 1.55, 0)),
@@ -3816,13 +3825,12 @@ function boot() {
       0xcfe4ff,
       { spread: 0.28, speed: 0.7, life: 1.2, up: 0.25 }
     );
-    showBlessing('SNOWMAN SAYS', '小雪人向你问好', pick(snowman.userData.messages), '/merry-christmas/gift-images/snowman.svg');
+    scheduleBlessing('SNOWMAN SAYS', '小雪人向你问好', pick(snowman.userData.messages), '/merry-christmas/gift-images/snowman.svg');
   }
 
   function triggerSanta(santa) {
     const target = santa || room.santa;
     if (!target) return;
-    cancelSantaCard();
     target.waveBoost = 1;
     spawnSparkles(
       target.group.position.clone().add(new THREE.Vector3(0, 3.8, 0)),
@@ -3830,18 +3838,8 @@ function boot() {
       0xffd7a0,
       { spread: 0.42, speed: 0.85, life: 1.5, up: 0.32 }
     );
-    const message = pick(santaMessages);
-    const showCard = () => {
-      santaCardTimer = 0;
-      showBlessing('SANTA SAYS', '来自圣诞夜的祝福', message, '/merry-christmas/gift-images/santa.svg');
-    };
-    if (isMobile()) {
-      // On phones the card covers the figure; let the wave play first.
-      hideBlessing();
-      santaCardTimer = window.setTimeout(showCard, 1100);
-    } else {
-      showCard();
-    }
+    // On phones the card covers the figure; let the wave play first.
+    scheduleBlessing('SANTA SAYS', '来自圣诞夜的祝福', pick(santaMessages), '/merry-christmas/gift-images/santa.svg', isMobile() ? 1100 : 700);
   }
 
   function handleTap(clientX, clientY) {
@@ -3934,7 +3932,10 @@ function boot() {
 
   if (blessingClose) blessingClose.addEventListener('click', hideBlessing);
   window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') hideBlessing();
+    if (event.key === 'Escape') {
+      cancelPendingBlessing();
+      hideBlessing();
+    }
   });
   document.querySelectorAll('.toolbar button').forEach((button) => {
     button.addEventListener('click', hidePlayHint);
