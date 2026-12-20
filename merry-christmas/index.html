@@ -1,0 +1,1149 @@
+---
+layout: null
+permalink: /merry-christmas/
+title: "Queue Ice, Merry Christmas!"
+description: "Queue Ice 的圣诞祝福：一棵可以旋转、放大的 3D 圣诞树。"
+---
+{% raw %}
+<!doctype html>
+<!-- 3D scene source: _src/merry-christmas.js (bundled to /assets/js/merry-christmas.js). -->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#040810">
+  <meta name="color-scheme" content="dark">
+  <title>Queue Ice, Merry Christmas!</title>
+  <meta name="description" content="Queue Ice 的圣诞祝福：一棵可以旋转、放大的 3D 圣诞树。点一点圣诞树、礼物、星星、小狗和小雪人，拆开属于你的圣诞祝福。">
+  <link rel="canonical" href="https://blog.edge5134.com/merry-christmas/">
+  <link rel="image_src" href="https://blog.edge5134.com/images/merry-christmas-og.jpg">
+
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <link rel="shortcut icon" href="/images/favicon.svg">
+  <link rel="apple-touch-icon" href="/images/eevee-avatar.png">
+  <link rel="preload" href="/assets/fonts/cormorant-garamond-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/cormorant-garamond-500-italic.woff2" as="font" type="font/woff2" crossorigin>
+
+  <meta property="og:site_name" content="Edge51">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Queue Ice, Merry Christmas!">
+  <meta property="og:description" content="送你一棵会发光的圣诞树。摇一摇、拆礼物、许个愿，愿这个冬天有雪、有光，也有属于你的小确幸。">
+  <meta property="og:url" content="https://blog.edge5134.com/merry-christmas/">
+  <meta property="og:image" content="https://blog.edge5134.com/images/merry-christmas-og.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="夜色与雪花中，一棵挂满彩灯和装饰的 3D 圣诞树，树下有礼物盒、两只线条小狗和小雪人，旁边写着 Queue Ice, Merry Christmas!">
+  <meta property="og:locale" content="zh_CN">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Queue Ice, Merry Christmas!">
+  <meta name="twitter:description" content="送你一棵会发光的圣诞树。摇一摇、拆礼物、许个愿，愿这个冬天有雪、有光，也有属于你的小确幸。">
+  <meta name="twitter:image" content="https://blog.edge5134.com/images/merry-christmas-og.jpg">
+  <meta name="twitter:image:alt" content="夜色与雪花中，一棵挂满彩灯和装饰的 3D 圣诞树，树下有礼物盒、两只线条小狗和小雪人，旁边写着 Queue Ice, Merry Christmas!">
+
+  <style>
+    @font-face {
+      font-family: "Cormorant Garamond";
+      font-style: normal;
+      font-weight: 500;
+      font-display: swap;
+      src: url("/assets/fonts/cormorant-garamond-500.woff2") format("woff2");
+    }
+
+    @font-face {
+      font-family: "Cormorant Garamond";
+      font-style: italic;
+      font-weight: 500;
+      font-display: swap;
+      src: url("/assets/fonts/cormorant-garamond-500-italic.woff2") format("woff2");
+    }
+
+    :root {
+      --ink: #f6f0e4;
+      --muted: rgba(220, 229, 244, 0.72);
+      --gold: #e7c17a;
+      --gold-bright: #f4d79f;
+      --sans: "Avenir Next", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      --serif: "Cormorant Garamond", "Playfair Display", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, "Noto Serif SC", "Songti SC", "STSong", serif;
+      --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: #03060d;
+      color-scheme: dark;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: var(--sans);
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 66% 42%, #14213a 0%, rgba(6, 11, 21, 0) 55%),
+        #03060d;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      overscroll-behavior: none;
+    }
+
+    ::selection {
+      background: rgba(231, 193, 122, 0.3);
+      color: #fffaf0;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+    }
+
+    .page {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .scene {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      touch-action: none;
+      cursor: grab;
+      background: transparent;
+    }
+
+    .scene:active {
+      cursor: grabbing;
+    }
+
+    .scene.is-pointing:not(:active) {
+      cursor: pointer;
+    }
+
+    .scene-vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(2, 5, 11, 0.9) 0%, rgba(2, 5, 11, 0.56) 21%, rgba(2, 5, 11, 0) 49%),
+        linear-gradient(180deg, rgba(2, 5, 11, 0) 64%, rgba(2, 5, 11, 0.56) 100%),
+        radial-gradient(128% 128% at 64% 46%, rgba(1, 3, 8, 0) 38%, rgba(1, 3, 8, 0.52) 100%);
+    }
+
+    .scene-grain {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.055;
+      mix-blend-mode: soft-light;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .greeting {
+      position: absolute;
+      z-index: 3;
+      left: clamp(28px, 6vw, 112px);
+      top: 50%;
+      width: min(47vw, 620px);
+      max-width: calc(100vw - 56px);
+      transform: translateY(-47%);
+      pointer-events: none;
+    }
+
+    .greeting__eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      margin: 0 0 1.35rem;
+      color: rgba(231, 193, 122, 0.82);
+      font-size: 0.65rem;
+      font-weight: 500;
+      letter-spacing: 0.38em;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+
+    .greeting__eyebrow::before {
+      content: "";
+      width: clamp(28px, 4vw, 54px);
+      height: 1px;
+      flex: none;
+      background: linear-gradient(90deg, rgba(231, 193, 122, 0.05), rgba(231, 193, 122, 0.7));
+    }
+
+    .greeting__eyebrow::after {
+      display: none;
+    }
+
+    .greeting__title {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(3.3rem, 5.6vw, 6.1rem);
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      line-height: 0.92;
+      text-wrap: balance;
+      text-shadow: 0 8px 44px rgba(0, 0, 0, 0.42);
+    }
+
+    .greeting__name {
+      display: block;
+      margin-bottom: 0.7rem;
+      color: var(--gold);
+      font-size: clamp(1.3rem, 2vw, 1.95rem);
+      font-style: italic;
+      font-weight: 400;
+      letter-spacing: 0.01em;
+      line-height: 1.1;
+      text-shadow: 0 4px 28px rgba(0, 0, 0, 0.36);
+    }
+
+    .greeting__line {
+      display: block;
+      color: #fff8ea;
+    }
+
+    .greeting__line--gold {
+      padding-right: 0.08em;
+      font-style: italic;
+      color: var(--gold-bright);
+    }
+
+    @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+      .greeting__line--gold {
+        background: linear-gradient(180deg, #fff5de 0%, #efcb8a 56%, #c89955 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        text-shadow: none;
+        filter: drop-shadow(0 8px 26px rgba(0, 0, 0, 0.28));
+      }
+    }
+
+    .greeting__rule {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      margin: 1.75rem 0 1.15rem;
+      color: rgba(231, 193, 122, 0.78);
+      font-size: 0.55rem;
+      line-height: 1;
+    }
+
+    .greeting__rule::before,
+    .greeting__rule::after {
+      content: "";
+      height: 1px;
+      flex: 1;
+      max-width: 58px;
+      background: linear-gradient(90deg, rgba(231, 193, 122, 0.55), rgba(231, 193, 122, 0));
+    }
+
+    .greeting__rule::before {
+      background: linear-gradient(90deg, rgba(231, 193, 122, 0), rgba(231, 193, 122, 0.55));
+    }
+
+    .greeting__rule span {
+      font-size: 0.58rem;
+      transform: translateY(-0.02em);
+    }
+
+    .greeting__wish {
+      max-width: 27em;
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(0.83rem, 0.98vw, 0.97rem);
+      font-weight: 400;
+      letter-spacing: 0.07em;
+      line-height: 1.95;
+      text-wrap: pretty;
+      text-shadow: 0 2px 20px rgba(0, 0, 0, 0.32);
+    }
+
+    .greeting__meta {
+      display: flex;
+      align-items: center;
+      gap: 0.8em;
+      margin: 1.55rem 0 0;
+      color: rgba(231, 193, 122, 0.6);
+      font-size: 0.59rem;
+      font-weight: 500;
+      letter-spacing: 0.3em;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+
+    .greeting__meta::before {
+      content: "";
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(231, 193, 122, 0.62);
+      box-shadow: 0 0 14px rgba(231, 193, 122, 0.5);
+    }
+
+    .toolbar {
+      position: absolute;
+      z-index: 5;
+      top: clamp(16px, 2.8vw, 34px);
+      right: clamp(16px, 3vw, 40px);
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      background: rgba(8, 14, 26, 0.46);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      backdrop-filter: blur(18px) saturate(145%);
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42em;
+      min-height: 42px;
+      padding: 0.58rem 0.83rem;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      background: transparent;
+      color: rgba(240, 235, 225, 0.76);
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+    }
+
+    .chip svg {
+      width: 15px;
+      height: 15px;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .chip:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff8ea;
+    }
+
+    .chip:active {
+      transform: scale(0.97);
+    }
+
+    .chip:focus-visible {
+      outline: 2px solid rgba(231, 193, 122, 0.88);
+      outline-offset: 3px;
+    }
+
+    .chip.is-active {
+      border-color: rgba(231, 193, 122, 0.22);
+      background: rgba(231, 193, 122, 0.12);
+      color: var(--gold-bright);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+
+    .hint {
+      position: absolute;
+      z-index: 3;
+      left: clamp(28px, 6vw, 112px);
+      bottom: clamp(18px, 3.4vh, 36px);
+      margin: 0;
+      color: rgba(207, 218, 236, 0.5);
+      font-size: 0.65rem;
+      letter-spacing: 0.17em;
+      line-height: 1.7;
+      pointer-events: none;
+    }
+
+    .hint span {
+      display: block;
+      color: rgba(231, 193, 122, 0.52);
+    }
+
+    .loader {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.35rem;
+      background:
+        radial-gradient(ellipse at 64% 44%, #0e1a2c 0%, #060b15 42%, #02040a 100%);
+      transition: opacity 1s var(--ease), visibility 1s;
+    }
+
+    .loader.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader__flake {
+      width: 50px;
+      height: 50px;
+      color: var(--gold);
+      animation: loader-spin 14s linear infinite;
+      filter: drop-shadow(0 0 18px rgba(231, 193, 122, 0.28));
+    }
+
+    .loader__flake svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.35;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .loader__text {
+      margin: 0;
+      padding-left: 0.32em;
+      color: rgba(234, 225, 209, 0.64);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.32em;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    .toast {
+      position: absolute;
+      z-index: 30;
+      left: 50%;
+      bottom: clamp(82px, 12vh, 126px);
+      max-width: calc(100vw - 36px);
+      padding: 0.72rem 1.15rem;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      background: rgba(10, 17, 30, 0.84);
+      color: #f5eedf;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      line-height: 1.5;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 10px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .play-hint {
+      position: absolute;
+      z-index: 4;
+      left: 50%;
+      bottom: clamp(24px, 4vh, 40px);
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      margin: 0;
+      padding: 0.62rem 0.95rem;
+      border: 1px solid rgba(231, 193, 122, 0.18);
+      border-radius: 999px;
+      background: rgba(8, 14, 26, 0.58);
+      color: rgba(244, 237, 223, 0.82);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      line-height: 1.5;
+      text-align: center;
+      opacity: 0;
+      visibility: hidden;
+      transform: translate(-50%, 8px);
+      pointer-events: none;
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+    }
+
+    .play-hint.is-visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, 0);
+    }
+
+    .blessing {
+      position: absolute;
+      z-index: 15;
+      left: 50%;
+      bottom: clamp(146px, 18vh, 186px);
+      width: min(420px, calc(100vw - 40px));
+      display: none;
+      flex-direction: column;
+      gap: 0.38rem;
+      padding: 1.15rem 1.35rem 1.2rem;
+      border: 1px solid rgba(231, 193, 122, 0.22);
+      border-radius: 20px;
+      background: rgba(9, 16, 29, 0.86);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      color: var(--ink);
+      text-align: left;
+      transform: translate(-50%, 0);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      backdrop-filter: blur(20px) saturate(140%);
+    }
+
+    .blessing:not([hidden]) {
+      display: flex;
+      animation: blessing-in 0.5s var(--ease) both;
+    }
+
+    .blessing__image {
+      display: none;
+      width: 100%;
+      aspect-ratio: 800 / 280;
+      object-fit: cover;
+      border: 1px solid rgba(231, 193, 122, 0.24);
+      border-radius: 12px;
+      background: #0a1220;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+      margin-bottom: 0.15rem;
+    }
+
+    .blessing__image:not([hidden]) {
+      display: block;
+    }
+
+    .blessing__close {
+      position: absolute;
+      top: 0.55rem;
+      right: 0.6rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(6, 12, 22, 0.55);
+      color: rgba(235, 241, 250, 0.82);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      font-size: 1.35rem;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .blessing__close:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+
+    .blessing__close:focus-visible {
+      outline: 2px solid rgba(231, 193, 122, 0.88);
+      outline-offset: 2px;
+    }
+
+    .blessing__kicker {
+      margin: 0;
+      padding-right: 2.4rem;
+      color: rgba(231, 193, 122, 0.72);
+      font-size: 0.58rem;
+      font-weight: 500;
+      letter-spacing: 0.28em;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+
+    .blessing__title {
+      margin: 0;
+      color: #fff8ea;
+      font-family: var(--serif);
+      font-size: 1.75rem;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+    }
+
+    .blessing__text {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+      letter-spacing: 0.04em;
+      line-height: 1.9;
+    }
+
+    .fallback {
+      position: absolute;
+      z-index: 6;
+      top: 50%;
+      right: clamp(24px, 6vw, 90px);
+      width: min(335px, calc(100vw - 48px));
+      flex-direction: column;
+      gap: 0.55rem;
+      padding: 26px 26px 24px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      background: rgba(12, 20, 35, 0.66);
+      text-align: left;
+      transform: translateY(-42%);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      backdrop-filter: blur(20px) saturate(140%);
+    }
+
+    .fallback:not([hidden]) {
+      display: flex;
+    }
+
+    .fallback__icon {
+      color: var(--gold);
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    .fallback__title {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 1.55rem;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    .fallback__text {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.84rem;
+      letter-spacing: 0.04em;
+      line-height: 1.85;
+    }
+
+    .fallback__from {
+      margin: 0.55rem 0 0;
+      color: rgba(231, 193, 122, 0.82);
+      font-family: var(--serif);
+      font-size: 1.05rem;
+      font-style: italic;
+      letter-spacing: 0.01em;
+    }
+
+    .noscript-note {
+      position: absolute;
+      z-index: 4;
+      left: 50%;
+      bottom: 28px;
+      width: min(90vw, 560px);
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.8;
+      text-align: center;
+      transform: translateX(-50%);
+    }
+
+    .no-webgl .scene,
+    .no-webgl .scene-vignette,
+    .no-webgl .scene-grain,
+    .no-webgl .play-hint,
+    .no-webgl .blessing,
+    .no-webgl .toolbar,
+    .no-webgl #toggle-auto,
+    .no-webgl #toggle-snow,
+    .no-webgl #reset-view,
+    .no-webgl .hint {
+      display: none;
+    }
+
+    .no-webgl {
+      background:
+        radial-gradient(ellipse at 68% 42%, #18253e 0%, rgba(6, 11, 21, 0) 55%),
+        #03060d;
+    }
+
+    .no-webgl .toolbar {
+      border-color: rgba(255, 255, 255, 0.1);
+      background: rgba(8, 14, 26, 0.46);
+    }
+
+    .is-ready .greeting {
+      animation: greeting-in 1.55s var(--ease) both;
+      animation-delay: 0.12s;
+    }
+
+    .is-ready .toolbar,
+    .is-ready .hint {
+      animation: ui-in 1.2s var(--ease) both;
+      animation-delay: 0.55s;
+    }
+
+    @keyframes greeting-in {
+      from {
+        opacity: 0;
+        filter: blur(9px);
+      }
+      to {
+        opacity: 1;
+        filter: blur(0);
+      }
+    }
+
+    @keyframes ui-in {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    @keyframes loader-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes blessing-in {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 12px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+
+    @media (max-width: 900px) {
+      .scene-vignette {
+        background:
+          linear-gradient(180deg, rgba(2, 5, 11, 0.92) 0%, rgba(2, 5, 11, 0.55) 21%, rgba(2, 5, 11, 0) 44%),
+          linear-gradient(0deg, rgba(2, 5, 11, 0.58) 0%, rgba(2, 5, 11, 0) 27%),
+          radial-gradient(140% 100% at 50% 44%, rgba(1, 3, 8, 0) 42%, rgba(1, 3, 8, 0.38) 100%);
+      }
+
+      .scene-grain {
+        display: none;
+      }
+
+      .greeting {
+        left: 50%;
+        top: max(18px, env(safe-area-inset-top));
+        width: min(92vw, 560px);
+        max-width: none;
+        transform: translateX(-50%);
+        text-align: center;
+      }
+
+      .greeting__eyebrow {
+        justify-content: center;
+        gap: 0.8rem;
+        margin-bottom: 0.95rem;
+        font-size: 0.57rem;
+        letter-spacing: 0.31em;
+      }
+
+      .greeting__eyebrow::before,
+      .greeting__eyebrow::after {
+        display: block;
+        width: 23px;
+        max-width: none;
+      }
+
+      .greeting__eyebrow::before {
+        background: linear-gradient(90deg, rgba(231, 193, 122, 0), rgba(231, 193, 122, 0.65));
+      }
+
+      .greeting__eyebrow::after {
+        background: linear-gradient(90deg, rgba(231, 193, 122, 0.65), rgba(231, 193, 122, 0));
+      }
+
+      .greeting__title {
+        font-size: clamp(2.55rem, 11.5vw, 4.15rem);
+        line-height: 0.9;
+      }
+
+      .greeting__name {
+        margin-bottom: 0.5rem;
+        font-size: clamp(1.04rem, 4.6vw, 1.36rem);
+      }
+
+      .greeting__rule {
+        justify-content: center;
+        margin: 0.95rem auto 0.8rem;
+      }
+
+      .greeting__rule::before,
+      .greeting__rule::after {
+        max-width: 38px;
+        flex: 0 0 38px;
+      }
+
+      .greeting__wish {
+        margin-left: auto;
+        margin-right: auto;
+        font-size: clamp(0.74rem, 3.2vw, 0.88rem);
+        letter-spacing: 0.045em;
+        line-height: 1.85;
+      }
+
+      .greeting__meta {
+        justify-content: center;
+        margin-top: 0.95rem;
+        font-size: 0.55rem;
+        letter-spacing: 0.23em;
+      }
+
+      .greeting__meta::before {
+        display: none;
+      }
+
+      .toolbar {
+        top: auto;
+        right: auto;
+        bottom: max(16px, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+      }
+
+      .chip {
+        min-height: 44px;
+      }
+
+      .hint {
+        display: none;
+      }
+
+      .toast {
+        bottom: calc(max(16px, env(safe-area-inset-bottom)) + 69px);
+      }
+
+      .play-hint {
+        bottom: calc(max(16px, env(safe-area-inset-bottom)) + 56px + 62px);
+        font-size: 0.66rem;
+        padding: 0.58rem 0.85rem;
+      }
+
+      .blessing {
+        bottom: calc(max(16px, env(safe-area-inset-bottom)) + 56px + 62px);
+        width: min(420px, calc(100vw - 32px));
+        padding: 1rem 1.15rem 1.05rem;
+      }
+
+      .blessing__title {
+        font-size: 1.55rem;
+      }
+
+      .blessing__text {
+        font-size: 0.84rem;
+      }
+
+      .fallback {
+        top: 46%;
+        right: auto;
+        left: 50%;
+        width: min(360px, calc(100vw - 48px));
+        transform: translateX(-50%);
+      }
+    }
+
+    @media (max-width: 360px) {
+      .toolbar {
+        gap: 1px;
+      }
+
+      .chip {
+        gap: 0;
+        min-width: 44px;
+        justify-content: center;
+        padding: 0.62rem;
+      }
+
+      .chip__label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+      }
+    }
+
+    @media (max-height: 740px) and (max-width: 900px) {
+      .greeting__eyebrow {
+        display: none;
+      }
+
+      .greeting__wish {
+        display: none;
+      }
+
+      .greeting__rule {
+        margin: 0.7rem auto 0.55rem;
+      }
+
+      .greeting__meta {
+        margin-top: 0.6rem;
+      }
+    }
+
+    @media (min-width: 431px) and (max-width: 900px) and (max-height: 950px) {
+      .greeting__eyebrow,
+      .greeting__wish {
+        display: none;
+      }
+
+      .greeting__title {
+        font-size: clamp(2.55rem, 8vw, 4.15rem);
+      }
+
+      .greeting__rule {
+        margin-top: 0.95rem;
+        margin-bottom: 0.8rem;
+      }
+
+      .greeting__meta {
+        margin-top: 0.85rem;
+      }
+    }
+
+    @media (max-width: 900px) and (max-height: 520px),
+           (max-width: 900px) and (min-aspect-ratio: 6/5) {
+      .scene-vignette {
+        background:
+          linear-gradient(90deg, rgba(2, 5, 11, 0.88) 0%, rgba(2, 5, 11, 0.4) 29%, rgba(2, 5, 11, 0) 55%),
+          linear-gradient(0deg, rgba(2, 5, 11, 0.48) 0%, rgba(2, 5, 11, 0) 30%),
+          radial-gradient(140% 110% at 50% 44%, rgba(1, 3, 8, 0) 44%, rgba(1, 3, 8, 0.36) 100%);
+      }
+
+      .greeting {
+        left: clamp(18px, 4vw, 48px);
+        top: max(14px, env(safe-area-inset-top));
+        width: min(52vw, 430px);
+        transform: none;
+        text-align: left;
+      }
+
+      .greeting__title {
+        font-size: clamp(1.9rem, 8.5vh, 3.2rem);
+      }
+
+      .greeting__name {
+        margin-bottom: 0.24rem;
+        font-size: clamp(0.95rem, 3.5vh, 1.25rem);
+      }
+
+      .greeting__wish,
+      .greeting__rule {
+        display: none;
+      }
+
+      .greeting__meta {
+        justify-content: flex-start;
+        margin-top: 0.65rem;
+        font-size: 0.5rem;
+      }
+
+      .toolbar {
+        top: max(14px, env(safe-area-inset-top));
+        right: clamp(14px, 3vw, 32px);
+        bottom: auto;
+        left: auto;
+        transform: none;
+      }
+
+      .blessing {
+        bottom: max(14px, env(safe-area-inset-bottom));
+      }
+
+      .chip {
+        min-height: 40px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <canvas id="scene" class="scene" role="img" aria-label="一棵灯光明亮、挂满彩球、铃铛、星星和拐杖糖的 3D 圣诞树，背景是飘雪的冬夜">
+      一棵挂满彩球、铃铛、星星、拐杖糖和暖色彩灯的 3D 圣诞树。
+    </canvas>
+
+    <div class="scene-vignette" aria-hidden="true"></div>
+    <div class="scene-grain" aria-hidden="true"></div>
+
+    <header class="greeting">
+      <p class="greeting__eyebrow">A Christmas Greeting</p>
+      <h1 class="greeting__title" aria-label="Queue Ice, Merry Christmas!">
+        <span class="greeting__name">Queue Ice,</span>
+        <span class="greeting__line">Merry</span>
+        <span class="greeting__line greeting__line--gold">Christmas!</span>
+      </h1>
+      <div class="greeting__rule" aria-hidden="true"><span>✦</span></div>
+      <p class="greeting__wish">愿这个冬天，有雪、有光，也有属于你的小确幸。</p>
+      <p class="greeting__meta">Warmest Wishes · <span id="year">2026</span></p>
+    </header>
+
+    <div id="fallback" class="fallback" hidden role="alert">
+      <span class="fallback__icon" aria-hidden="true">✦</span>
+      <h2 class="fallback__title">3D 圣诞树暂时无法显示</h2>
+      <p class="fallback__text" data-fallback-message>请使用支持 WebGL 的浏览器打开，或换一台设备查看这份祝福。</p>
+      <p class="fallback__from">Queue Ice, Merry Christmas!</p>
+    </div>
+
+    <div class="toolbar" role="toolbar" aria-label="圣诞树控制">
+      <button id="toggle-auto" class="chip is-active" type="button" aria-pressed="true" aria-label="切换自动旋转" title="自动旋转">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20.1 11.2A8.2 8.2 0 0 0 5.3 7.4"/>
+          <path d="M4 4v4.2h4.2"/>
+          <path d="M3.9 12.8a8.2 8.2 0 0 0 14.8 3.8"/>
+          <path d="M20 20v-4.2h-4.2"/>
+        </svg>
+        <span class="chip__label">旋转</span>
+      </button>
+      <button id="reset-view" class="chip" type="button" aria-label="重置视角" title="重置视角">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 11.4 12 4l8 7.4"/>
+          <path d="M6.4 10.3V20h11.2v-9.7"/>
+          <path d="M10 20v-4.8h4V20"/>
+        </svg>
+        <span class="chip__label">复位</span>
+      </button>
+      <button id="toggle-snow" class="chip is-active" type="button" aria-pressed="true" aria-label="切换飘雪效果" title="飘雪">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6"/>
+          <path d="m12 6.2-2.1-2.1M12 6.2l2.1-2.1M12 17.8l-2.1 2.1M12 17.8l2.1 2.1"/>
+          <path d="m6.1 9.2-3.4-.9M6.1 9.2l-.9-3.4M17.9 14.8l3.4.9M17.9 14.8l.9 3.4"/>
+          <path d="m6.1 14.8-3.4.9M6.1 14.8l-.9 3.4M17.9 9.2l3.4-.9M17.9 9.2l.9-3.4"/>
+        </svg>
+        <span class="chip__label">飘雪</span>
+      </button>
+    </div>
+
+    <p class="hint">拖动旋转 · 滚轮 / 双指缩放 · 双击复位<br><span>点击圣诞树摇一摇 · 拆开礼物 · 碰碰星星、小狗和小雪人</span></p>
+    <p id="play-hint" class="play-hint" aria-hidden="true">点一点圣诞树、礼物、星星、小狗和小雪人试试 ✨</p>
+
+    <div id="loader" class="loader" role="status" aria-live="polite">
+      <div class="loader__flake" aria-hidden="true">
+        <svg viewBox="0 0 64 64">
+          <path d="M32 5v54M8.7 18.5l46.6 27M8.7 45.5l46.6-27"/>
+          <path d="m32 12-6-6M32 12l6-6M32 52l-6 6M32 52l6 6"/>
+          <path d="m14.5 26-7.1 1.9M14.5 26l1.9-7.1M49.5 26l7.1 1.9M49.5 26l-1.9-7.1"/>
+          <path d="m14.5 38-7.1-1.9M14.5 38l1.9 7.1M49.5 38l7.1-1.9M49.5 38l-1.9 7.1"/>
+        </svg>
+      </div>
+      <p class="loader__text">正在装点圣诞树</p>
+    </div>
+
+    <aside id="blessing" class="blessing" hidden role="status" aria-live="polite">
+      <button id="blessing-close" class="blessing__close" type="button" aria-label="关闭祝福">×</button>
+      <img id="blessing-image" class="blessing__image" alt="" hidden>
+      <p id="blessing-kicker" class="blessing__kicker">A LITTLE GIFT</p>
+      <h2 id="blessing-title" class="blessing__title">拆到一份祝福</h2>
+      <p id="blessing-text" class="blessing__text"></p>
+    </aside>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <noscript>
+      <style>
+        #loader,
+        .toolbar,
+        .hint,
+        .play-hint,
+        .blessing,
+        .scene,
+        .scene-vignette,
+        .scene-grain {
+          display: none !important;
+        }
+      </style>
+      <p class="noscript-note">这个 3D 圣诞祝福需要启用 JavaScript 才能显示动效，但祝福依然送给你：Queue Ice, Merry Christmas!</p>
+    </noscript>
+  </main>
+
+  <script>
+    (function () {
+      var toastTimer = 0;
+
+      function showToast(message) {
+        var toast = document.getElementById('toast');
+        if (!toast) return;
+        toast.textContent = message;
+        toast.classList.add('is-visible');
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () {
+          toast.classList.remove('is-visible');
+        }, 2800);
+      }
+      window.__xmasToast = showToast;
+
+      var year = document.getElementById('year');
+      if (year) year.textContent = String(new Date().getFullYear());
+
+      window.__xmasFail = function (message) {
+        var loader = document.getElementById('loader');
+        if (loader) {
+          loader.classList.add('is-hidden');
+          loader.setAttribute('aria-hidden', 'true');
+        }
+        document.body.classList.add('is-ready', 'no-webgl');
+        var fallback = document.getElementById('fallback');
+        if (fallback) {
+          fallback.hidden = false;
+          if (message) {
+            var text = fallback.querySelector('[data-fallback-message]');
+            if (text) text.textContent = message;
+          }
+        }
+        window.__XMAS_FAILED__ = true;
+      };
+    })();
+  </script>
+  <script src="/assets/js/merry-christmas.js" defer onerror="window.__xmasFail && window.__xmasFail('3D 脚本加载失败，请检查网络后刷新页面。')"></script>
+</body>
+</html>
+{% endraw %}
