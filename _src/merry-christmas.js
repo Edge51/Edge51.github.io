@@ -3064,6 +3064,7 @@ function boot() {
     santaGroup.position.set(-3.0, 0, -3.1);
     santaGroup.rotation.y = 0.14;
     santaGroup.scale.setScalar(0.86);
+    santaGroup.visible = false;
     group.add(santaGroup);
     const santaShadow = addContactShadow(2.5, 1.8, -3.0, -3.1, 0.55);
     const sackShadow = addContactShadow(1.6, 1.5, -3.85, -3.45, 0.42);
@@ -3114,13 +3115,14 @@ function boot() {
   // Load the realistic CC0 Santa only after the page is ready. The procedural
   // fallback stays available until (or unless) the GLB arrives. A second,
   // independently posed instance is added to the outdoor snow scene.
+  const SANTA_MODEL_VERSION = '20261220d';
   let santaModelRequested = false;
   let outdoorSanta = null;
   function loadSantaModel() {
     if (santaModelRequested || !room.santa) return;
     santaModelRequested = true;
     const loader = new GLTFLoader();
-    loader.load('/merry-christmas/models/santa.glb', (gltf) => {
+    loader.load(`/merry-christmas/models/santa.glb?v=${SANTA_MODEL_VERSION}`, (gltf) => {
       const santa = room.santa;
       const model = gltf.scene;
       const prepareMaterials = (root) => {
@@ -3235,8 +3237,18 @@ function boot() {
         fillBase: 2.8,
       };
       if (Array.isArray(interactiveTargets)) interactiveTargets.push(outdoorHit);
+      if (roomEnabled && window.__xmasToast) {
+        window.__xmasToast('Santa 到了，点一下他试试 ✨');
+      }
     }, undefined, (error) => {
-      console.warn('[merry-christmas] Santa model unavailable; keeping the fallback figure.', error);
+      console.warn('[merry-christmas] Santa model unavailable; showing the fallback figure.', error);
+      if (room.santa && room.santa.dollGroup) {
+        room.santa.modelFailed = true;
+        room.santa.dollGroup.visible = true;
+        if (roomEnabled && window.__xmasToast) {
+          window.__xmasToast('备用圣诞老人已就位');
+        }
+      }
     });
   }
 
@@ -3363,7 +3375,11 @@ function boot() {
 
     document.body.classList.toggle('room', enabled);
     if (enabled && window.__xmasToast) {
-      window.__xmasToast('点一下 Santa，会有祝福出现 ✨');
+      window.__xmasToast(
+        room.santa.kind === 'model'
+          ? '点一下 Santa，会有祝福出现 ✨'
+          : (room.santa.modelFailed ? '备用圣诞老人已就位，点一下试试 ✨' : 'Santa 正在赶来…')
+      );
     }
     if (roomButton) {
       roomButton.classList.toggle('is-active', enabled);
@@ -3695,7 +3711,7 @@ function boot() {
     window.__XMAS_READY__ = true;
     document.documentElement.dataset.xmas = 'ready';
     queuePlayHint();
-    window.setTimeout(loadSantaModel, 900);
+    loadSantaModel();
   }
 
   /* ------------------------------ Interactions ---------------------------- */
@@ -3838,6 +3854,7 @@ function boot() {
         if (data.isSanta) {
           const controller = data.santaZone === 'outdoor' ? outdoorSanta : room.santa;
           if (!controller) return null;
+          if (controller.kind === 'doll' && !controller.dollGroup.visible) return null;
           return { type: 'santa', santa: controller, hit: hits[0] };
         }
       }
