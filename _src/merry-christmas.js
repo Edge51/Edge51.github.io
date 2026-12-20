@@ -295,6 +295,70 @@ function boot() {
   scene.background = new THREE.Color(0x03060d);
   scene.fog = new THREE.FogExp2(0x0c182c, 0.013);
 
+  // Cool night (default) and a warmer, amber-lit counterpoint. The UI switch
+  // blends these values in the render loop, while the matching CSS rules warm
+  // the overlays, controls and cards.
+  const themeBase = {
+    background: new THREE.Color(0x03060d),
+    fog: new THREE.Color(0x0c182c),
+    exposure: 1.02,
+    skyTop: new THREE.Color(0x02040b),
+    skyMid: new THREE.Color(0x081123),
+    skyHorizon: new THREE.Color(0x13213a),
+    skyWarm: new THREE.Color(0x3b2517),
+    hemisphereSky: new THREE.Color(0x9cb8e8),
+    hemisphereGround: new THREE.Color(0x080d16),
+    hemisphereIntensity: 0.6,
+    key: new THREE.Color(0xfff0dc),
+    keyIntensity: 3.4,
+    rim: new THREE.Color(0x6c91ff),
+    rimIntensity: 2.0,
+    fill: new THREE.Color(0xc7dcff),
+    fillIntensity: 1.05,
+    treeGlow: new THREE.Color(0xffb768),
+    treeGlowIntensity: 5.5,
+    starLight: new THREE.Color(0xffc980),
+    snow: new THREE.Color(0xd7e4f3),
+    snowmanSnow: new THREE.Color(0xe8f1fc),
+    snowTint: new THREE.Color().setRGB(0.9, 0.94, 1.0),
+    moon: new THREE.Color(0x9fb9ff),
+    moonCore: new THREE.Color(0xe4ecff),
+    moonOpacity: 0.34,
+    moonCoreOpacity: 0.85,
+  };
+  const themeWarm = {
+    background: new THREE.Color(0x0b0605),
+    fog: new THREE.Color(0x20100d),
+    exposure: 1.03,
+    skyTop: new THREE.Color(0x090505),
+    skyMid: new THREE.Color(0x1d0e0f),
+    skyHorizon: new THREE.Color(0x352017),
+    skyWarm: new THREE.Color(0x6e2f14),
+    hemisphereSky: new THREE.Color(0xf7cfa8),
+    hemisphereGround: new THREE.Color(0x160a07),
+    hemisphereIntensity: 0.65,
+    key: new THREE.Color(0xffdfba),
+    keyIntensity: 3.45,
+    rim: new THREE.Color(0xffa35a),
+    rimIntensity: 2.15,
+    fill: new THREE.Color(0xffd0a5),
+    fillIntensity: 1.05,
+    treeGlow: new THREE.Color(0xff9a4a),
+    treeGlowIntensity: 5.9,
+    starLight: new THREE.Color(0xffb05a),
+    snow: new THREE.Color(0xe2cbb0),
+    snowmanSnow: new THREE.Color(0xe4d1b7),
+    snowTint: new THREE.Color().setRGB(1.0, 0.92, 0.82),
+    moon: new THREE.Color(0xffb36a),
+    moonCore: new THREE.Color(0xffedcf),
+    moonOpacity: 0.34,
+    moonCoreOpacity: 0.85,
+    starColor: new THREE.Color(0xffd4a4),
+    lightTint: new THREE.Color(0xffae60),
+  };
+  let warmMix = 0;
+  let warmMixTarget = 0;
+
   const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 400);
   camera.position.set(0, 4.8, 15.5);
 
@@ -498,7 +562,7 @@ function boot() {
     const points = new THREE.Points(geometry, material);
     points.frustumCulled = false;
     scene.add(points);
-    starGroups.push({ material, opacityBase, phase: rr(0, TAU), speed: rr(0.35, 0.7) });
+    starGroups.push({ material, baseColor: material.color.clone(), opacityBase, phase: rr(0, TAU), speed: rr(0.35, 0.7) });
   }
   addStarGroup(isMobile() ? 420 : 720, 0.34, 0.03, 0.72);
   addStarGroup(isMobile() ? 180 : 300, 0.62, 0.12, 0.9);
@@ -591,7 +655,7 @@ function boot() {
     const sparkles = new THREE.Points(geometry, material);
     sparkles.frustumCulled = false;
     scene.add(sparkles);
-    starGroups.push({ material, opacityBase: 0.85, phase: 1.7, speed: 0.55 });
+    starGroups.push({ material, baseColor: material.color.clone(), opacityBase: 0.85, phase: 1.7, speed: 0.55 });
   }
 
   /* --------------------------------- Tree --------------------------------- */
@@ -1953,6 +2017,7 @@ function boot() {
   snowGeometry.setAttribute('aPhase', new THREE.BufferAttribute(snowPhases, 1));
   const snowUniforms = {
     uTime: { value: 0 },
+    uTint: { value: new THREE.Color().setRGB(0.9, 0.94, 1.0) },
     uScale: { value: 1000 },
     uPixelRatio: { value: renderer.getPixelRatio() },
   };
@@ -1982,17 +2047,57 @@ function boot() {
     `,
     fragmentShader: `
       varying float vAlpha;
+      uniform vec3 uTint;
       void main() {
         float distanceToCenter = length(gl_PointCoord - vec2(0.5));
         float alpha = smoothstep(0.5, 0.06, distanceToCenter) * vAlpha * 0.9;
         if (alpha < 0.01) discard;
-        gl_FragColor = vec4(0.9, 0.94, 1.0, alpha);
+        gl_FragColor = vec4(uTint, alpha);
       }
     `,
   });
   const snow = new THREE.Points(snowGeometry, snowMaterialPoints);
   snow.frustumCulled = false;
   scene.add(snow);
+
+  function applyTheme(mix) {
+    scene.background.copy(themeBase.background).lerp(themeWarm.background, mix);
+    scene.fog.color.copy(themeBase.fog).lerp(themeWarm.fog, mix);
+    renderer.toneMappingExposure = themeBase.exposure + (themeWarm.exposure - themeBase.exposure) * mix;
+
+    skyMaterial.uniforms.uTop.value.copy(themeBase.skyTop).lerp(themeWarm.skyTop, mix);
+    skyMaterial.uniforms.uMid.value.copy(themeBase.skyMid).lerp(themeWarm.skyMid, mix);
+    skyMaterial.uniforms.uHorizon.value.copy(themeBase.skyHorizon).lerp(themeWarm.skyHorizon, mix);
+    skyMaterial.uniforms.uWarm.value.copy(themeBase.skyWarm).lerp(themeWarm.skyWarm, mix);
+
+    hemisphere.color.copy(themeBase.hemisphereSky).lerp(themeWarm.hemisphereSky, mix);
+    hemisphere.groundColor.copy(themeBase.hemisphereGround).lerp(themeWarm.hemisphereGround, mix);
+    hemisphere.intensity = themeBase.hemisphereIntensity + (themeWarm.hemisphereIntensity - themeBase.hemisphereIntensity) * mix;
+
+    keyLight.color.copy(themeBase.key).lerp(themeWarm.key, mix);
+    keyLight.intensity = themeBase.keyIntensity + (themeWarm.keyIntensity - themeBase.keyIntensity) * mix;
+    rimLight.color.copy(themeBase.rim).lerp(themeWarm.rim, mix);
+    rimLight.intensity = themeBase.rimIntensity + (themeWarm.rimIntensity - themeBase.rimIntensity) * mix;
+    fillLight.color.copy(themeBase.fill).lerp(themeWarm.fill, mix);
+    fillLight.intensity = themeBase.fillIntensity + (themeWarm.fillIntensity - themeBase.fillIntensity) * mix;
+    treeGlow.color.copy(themeBase.treeGlow).lerp(themeWarm.treeGlow, mix);
+    treeGlow.intensity = themeBase.treeGlowIntensity + (themeWarm.treeGlowIntensity - themeBase.treeGlowIntensity) * mix;
+    starLight.color.copy(themeBase.starLight).lerp(themeWarm.starLight, mix);
+
+    snowMaterial.color.copy(themeBase.snow).lerp(themeWarm.snow, mix);
+    snowmanSnowMaterial.color.copy(themeBase.snowmanSnow).lerp(themeWarm.snowmanSnow, mix);
+    snowUniforms.uTint.value.copy(themeBase.snowTint).lerp(themeWarm.snowTint, mix);
+
+    moon.material.color.copy(themeBase.moon).lerp(themeWarm.moon, mix);
+    moon.material.opacity = themeBase.moonOpacity + (themeWarm.moonOpacity - themeBase.moonOpacity) * mix;
+    moonCore.material.color.copy(themeBase.moonCore).lerp(themeWarm.moonCore, mix);
+    moonCore.material.opacity = themeBase.moonCoreOpacity + (themeWarm.moonCoreOpacity - themeBase.moonCoreOpacity) * mix;
+
+    for (const group of starGroups) {
+      group.material.color.copy(group.baseColor).lerp(themeWarm.starColor, mix);
+    }
+  }
+  applyTheme(0);
 
   /* ------------------------------- Post-processing ------------------------ */
 
@@ -2038,6 +2143,29 @@ function boot() {
   const autoButton = document.getElementById('toggle-auto');
   const snowButton = document.getElementById('toggle-snow');
   const resetButton = document.getElementById('reset-view');
+  const warmButton = document.getElementById('toggle-warm');
+  let warmEnabled = false;
+
+  function setWarmMode(enabled) {
+    warmEnabled = enabled;
+    warmMixTarget = enabled ? 1 : 0;
+    document.documentElement.classList.toggle('warm', enabled);
+    document.body.classList.toggle('warm', enabled);
+    if (warmButton) {
+      warmButton.classList.toggle('is-active', enabled);
+      warmButton.setAttribute('aria-pressed', String(enabled));
+      warmButton.setAttribute('title', enabled ? '暖色模式（已开启）' : '暖色模式');
+      warmButton.setAttribute('aria-label', enabled ? '切换为冷色模式' : '切换为暖色模式');
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', enabled ? '#1a0f0b' : '#040810');
+  }
+
+  if (warmButton) {
+    warmButton.addEventListener('click', () => {
+      setWarmMode(!warmEnabled);
+    });
+  }
 
   function setAutoButtonState() {
     if (!autoButton) return;
@@ -2542,6 +2670,7 @@ function boot() {
       triggerWish,
       triggerDog,
       triggerSnowman,
+      setWarmMode,
       triggerGift,
       pickAt: (clientX, clientY) => {
         const result = pickInteraction(clientX, clientY);
@@ -2557,6 +2686,8 @@ function boot() {
         snowTime,
         dogWobble: dogs.map((dog) => dog.userData.wobble),
         snowmanWobble: snowman.userData.wobble,
+        warmMix,
+        warmTarget: warmMixTarget,
         activeEffects: activeEffects.length,
         pointerDown,
         activePointers: activePointers.size,
@@ -2597,12 +2728,19 @@ function boot() {
 
     controls.update();
 
+    if (Math.abs(warmMix - warmMixTarget) > 0.0005) {
+      warmMix += (warmMixTarget - warmMix) * (1 - Math.exp(-delta * 2.5));
+      if (Math.abs(warmMix - warmMixTarget) < 0.0005) warmMix = warmMixTarget;
+      applyTheme(warmMix);
+    }
+
     // Twinkling bulbs.
     const lightBoost = 1 + shakeEnergy * 0.5 + wishEnergy * 0.1;
     for (let i = 0; i < lightItems.length; i += 1) {
       const item = lightItems[i];
       const pulse = 0.55 + 0.45 * Math.sin(sceneTime * item.speed + item.phase);
       updateColor.copy(item.base).multiplyScalar((0.45 + 0.55 * pulse) * lightBoost);
+      if (warmMix > 0.001) updateColor.lerp(themeWarm.lightTint, warmMix * 0.28);
       lights.setColorAt(i, updateColor);
     }
     if (lights.instanceColor) lights.instanceColor.needsUpdate = true;

@@ -161,6 +161,23 @@ description: "Queue Ice 的圣诞祝福：一棵可以旋转、放大的 3D 圣�
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
 
+    .warm-wash {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 50% 74%, rgba(255, 154, 78, 0.10) 0%, rgba(255, 154, 78, 0) 55%),
+        linear-gradient(180deg, rgba(255, 180, 110, 0.02), rgba(255, 120, 50, 0.05));
+      opacity: 0;
+      transition: opacity 1.2s var(--ease);
+      mix-blend-mode: screen;
+    }
+
+    .warm .warm-wash {
+      opacity: 1;
+    }
+
     .greeting {
       position: absolute;
       z-index: 3;
@@ -428,6 +445,10 @@ description: "Queue Ice 的圣诞祝福：一棵可以旋转、放大的 3D 圣�
 
     .toolbar .chip--hide {
       display: none;
+    }
+
+    .toolbar .chip--warm svg {
+      color: var(--gold-bright);
     }
 
     .hint {
@@ -732,6 +753,7 @@ description: "Queue Ice 的圣诞祝福：一棵可以旋转、放大的 3D 圣�
     .no-webgl .scene,
     .no-webgl .scene-vignette,
     .no-webgl .scene-grain,
+    .no-webgl .warm-wash,
     .no-webgl .play-hint,
     .no-webgl .blessing,
     .no-webgl .toolbar,
@@ -1061,6 +1083,167 @@ description: "Queue Ice 的圣诞祝福：一棵可以旋转、放大的 3D 圣�
       }
     }
 
+    html.warm,
+    body.warm {
+      background: #130a07;
+    }
+
+    body.warm {
+      --ink: #fff3e1;
+      --muted: rgba(255, 224, 190, 0.78);
+      --gold: #f1c680;
+      --gold-bright: #ffe1ab;
+      background:
+        radial-gradient(ellipse at 66% 42%, #3a1d12 0%, rgba(19, 9, 6, 0) 55%),
+        #130a07;
+    }
+
+    body.warm .scene-vignette {
+      background:
+        linear-gradient(90deg, rgba(26, 12, 7, 0.9) 0%, rgba(26, 12, 7, 0.56) 21%, rgba(26, 12, 7, 0) 49%),
+        linear-gradient(180deg, rgba(26, 12, 7, 0) 64%, rgba(26, 12, 7, 0.56) 100%),
+        radial-gradient(128% 128% at 64% 46%, rgba(11, 5, 3, 0) 38%, rgba(11, 5, 3, 0.52) 100%);
+    }
+
+    body.warm .greeting__title {
+      background: linear-gradient(180deg, #fff1d8 0%, #f6c67c 56%, #ca873b 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+
+    body.warm .greeting__wish {
+      color: rgba(255, 226, 192, 0.78);
+    }
+
+    body.warm .greeting__meta {
+      color: rgba(241, 198, 128, 0.65);
+    }
+
+    body.warm .toolbar {
+      border-color: rgba(255, 214, 166, 0.13);
+      background: rgba(35, 18, 12, 0.58);
+    }
+
+    body.warm .toolbar-toggle {
+      border-color: rgba(255, 214, 166, 0.18);
+      background: rgba(35, 18, 12, 0.62);
+      color: rgba(255, 233, 208, 0.82);
+    }
+
+    body.warm .chip {
+      color: rgba(255, 233, 208, 0.8);
+    }
+
+    body.warm .chip:hover {
+      background: rgba(255, 224, 180, 0.1);
+      color: #fff3df;
+    }
+
+    body.warm .hint {
+      color: rgba(255, 228, 196, 0.55);
+    }
+
+    body.warm .hint span {
+      color: rgba(241, 198, 128, 0.62);
+    }
+
+    body.warm .play-hint {
+      border-color: rgba(241, 198, 128, 0.2);
+      background: rgba(34, 17, 11, 0.64);
+      color: rgba(255, 238, 214, 0.86);
+    }
+
+    body.warm .toast {
+      border-color: rgba(255, 214, 166, 0.16);
+      background: rgba(34, 17, 11, 0.9);
+      color: #fff1db;
+    }
+
+    body.warm .blessing {
+      border-color: rgba(255, 214, 166, 0.24);
+      background: rgba(30, 15, 10, 0.9);
+      color: #fff3e1;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    body.warm .blessing__image {
+      border-color: rgba(255, 214, 166, 0.26);
+      background: #1b0d08;
+      filter: sepia(0.16) saturate(1.08) hue-rotate(-8deg) brightness(1.03);
+    }
+
+    body.warm .blessing__close {
+      background: rgba(22, 11, 7, 0.6);
+      color: rgba(255, 240, 216, 0.85);
+    }
+
+    body.warm .blessing__title {
+      color: #fff2dc;
+    }
+
+    body.warm .loader {
+      background:
+        radial-gradient(ellipse at 64% 44%, #3a1e13 0%, #1c0e09 42%, #0b0504 100%);
+    }
+
+    body.warm .loader__text {
+      color: rgba(255, 232, 206, 0.68);
+    }
+
+    body.warm .fallback {
+      border-color: rgba(255, 214, 166, 0.14);
+      background: rgba(34, 17, 11, 0.8);
+    }
+
+    body.warm .fallback__title {
+      color: #fff2dc;
+    }
+
+    body.warm .no-webgl {
+      background:
+        radial-gradient(ellipse at 68% 42%, #3a2115 0%, rgba(20, 10, 6, 0) 55%),
+        #130a07;
+    }
+
+    body.warm .no-webgl .toolbar {
+      border-color: rgba(255, 214, 166, 0.13);
+      background: rgba(35, 18, 12, 0.58);
+    }
+
+    @media (max-width: 900px) {
+      body.warm .scene-vignette {
+        background:
+          linear-gradient(180deg, rgba(26, 12, 7, 0.92) 0%, rgba(26, 12, 7, 0.55) 21%, rgba(26, 12, 7, 0) 44%),
+          linear-gradient(0deg, rgba(26, 12, 7, 0.58) 0%, rgba(26, 12, 7, 0) 27%),
+          radial-gradient(140% 100% at 50% 44%, rgba(11, 5, 3, 0) 42%, rgba(11, 5, 3, 0.38) 100%);
+      }
+
+      .toolbar .chip--warm .chip__label {
+        display: none;
+      }
+    }
+
+    @media (max-width: 380px) {
+      body.warm .toolbar .chip--hide .chip__label,
+      .toolbar .chip--hide .chip__label {
+        display: none;
+      }
+    }
+
+    @media (min-width: 901px) {
+      .toolbar .chip--warm .chip__label {
+        display: inline;
+      }
+    }
+
+    body.warm .warm-wash {
+      opacity: 1;
+    }
+
+    .no-webgl .warm-wash {
+      display: none;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *,
       *::before,
@@ -1080,6 +1263,7 @@ description: "Queue Ice 的圣诞祝福：一棵可以旋转、放大的 3D 圣�
 
     <div class="scene-vignette" aria-hidden="true"></div>
     <div class="scene-grain" aria-hidden="true"></div>
+    <div class="warm-wash" aria-hidden="true"></div>
 
     <header class="greeting">
       <p class="greeting__eyebrow">A Christmas Greeting</p>
@@ -1126,6 +1310,13 @@ description: "Queue Ice 的圣诞祝福：一棵可以旋转、放大的 3D 圣�
           <path d="m6.1 14.8-3.4.9M6.1 14.8l-.9 3.4M17.9 9.2l3.4-.9M17.9 9.2l.9-3.4"/>
         </svg>
         <span class="chip__label">飘雪</span>
+      </button>
+      <button id="toggle-warm" class="chip chip--warm" type="button" aria-pressed="false" aria-label="暖色模式" title="暖色模式">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2.5M12 19.5V22M4.2 4.2 6 6M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8"/>
+        </svg>
+        <span class="chip__label">暖色</span>
       </button>
       <button id="hide-toolbar" class="chip chip--hide" type="button" aria-controls="toolbar" aria-expanded="true" aria-label="隐藏控制按钮" title="隐藏控制按钮">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1180,7 +1371,8 @@ description: "Queue Ice 的圣诞祝福：一棵可以旋转、放大的 3D 圣�
         .blessing,
         .scene,
         .scene-vignette,
-        .scene-grain {
+        .scene-grain,
+        .warm-wash {
           display: none !important;
         }
       </style>
